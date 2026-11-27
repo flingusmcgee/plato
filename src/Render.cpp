@@ -41,7 +41,7 @@ int Render::renderMap(SDL_Renderer *renderer, Game& game, const Camera& camera) 
 }
 
 /* Aligns entities to a pseudo z-index in preparation of rendering. Returns the index of the newly added entity */
-int Render::orderEntity(std::vector<Entity*>& order, Entity* entity) {
+int Render::orderEntity(std::vector<Entity*>& order, Entity *entity) {
     int idx = 0;
     if (order.empty()) {
         order.push_back(entity);

@@ -4,7 +4,7 @@
 #include "Asset.h"
 
 /* Creates text for an entity and toggles interaction boolean */
-void Interface::createTextBox(SDL_Renderer *renderer, Game& game, Entity* entity, int maxWidth) {
+void Interface::createTextBox(SDL_Renderer *renderer, Game& game, Entity *entity, int maxWidth) {
     if (!game.interacting) {
         game.interacting = true;
         progress = 0;

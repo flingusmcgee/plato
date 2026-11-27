@@ -7,12 +7,13 @@ struct EntityTemplate {
     int type;
     std::string group;
     std::vector<std::string> texturePaths;
-    std::vector<SDL_Texture *> textures;
+    std::vector<SDL_Texture*> textures;
     SDL_FRect rect;
     SDL_FRect hitbox;
     int hitboxLayer;
     float speed;
-    int range;
+    float range;
+    float searchAngle;
 };
 
 /**
@@ -23,7 +24,7 @@ struct EntityTemplate {
  */
 class Entity {
     private:
-        std::vector<int> inRange;
+        std::vector<Entity*> inRange;
 
     public:
         Entity() = default;
@@ -32,7 +33,7 @@ class Entity {
         int type;
         std::string group;
         int texture = 0;
-        std::vector<SDL_Texture *> textures;
+        std::vector<SDL_Texture*> textures;
         Vector displacement = { 0, 0 };
         SDL_FRect prect; /* Physics position */
         SDL_FRect drect; /* Rendering position */
@@ -40,7 +41,8 @@ class Entity {
         int hitboxLayer;
         float speed;
         float dir;
-        int range;
+        float range;
+        float searchAngle;
         std::map<std::string, int> effects;
         int health;
 
@@ -50,7 +52,7 @@ class Entity {
         void inflictEffect(std::string effect, int duration);
         void setRenderPosition(const Camera& camera);
         void setSprite();
-        int getClosestTarget(const std::vector<Entity*> order, std::string group, int playeridx, float entitydir, float range);
+        Entity* getClosestTarget(const std::vector<Entity*> order, std::string group);
         float getDistance(SDL_FRect target) const;
         float getDirection(SDL_FRect target) const;
         bool isColliding(SDL_FRect target) const;

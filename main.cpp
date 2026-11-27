@@ -11,8 +11,8 @@
 #include "src/Render.h"
 #include "src/Utility.h"
 
-static SDL_Window   *window   = NULL;
-static SDL_Renderer *renderer = NULL;
+static SDL_Window   *window   = nullptr;
+static SDL_Renderer *renderer = nullptr;
 static Game game;
 static Audio audio;
 static Input input;
@@ -34,10 +34,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
         return SDL_APP_FAILURE;
     }
 
-    SDL_SetHint(SDL_HINT_RENDER_DRIVER, "OPENGL, VULKAN");
-
-    if (!SDL_CreateWindowAndRenderer("Plato", game.SCREENWIDTH, game.SCREENHEIGHT, SDL_WINDOW_RESIZABLE, &window, &renderer)) {
-        SDL_Log("Couldn't create window/renderer: %s", SDL_GetError());
+    if (!MIX_Init()) {
+        SDL_Log("Couldn't initialize SDL_mixer: %s", SDL_GetError());
         return SDL_APP_FAILURE;
     }
 
@@ -45,6 +43,14 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
         SDL_Log("Couldn't initialize SDL_ttf: %s", SDL_GetError());
         return SDL_APP_FAILURE;
     }
+
+    SDL_SetHint(SDL_HINT_RENDER_DRIVER, "OPENGL, VULKAN");
+
+    if (!SDL_CreateWindowAndRenderer("Plato", game.SCREENWIDTH, game.SCREENHEIGHT, SDL_WINDOW_RESIZABLE, &window, &renderer)) {
+        SDL_Log("Couldn't create window/renderer: %s", SDL_GetError());
+        return SDL_APP_FAILURE;
+    }
+
     SDL_SetRenderLogicalPresentation(renderer, game.SCREENWIDTH, game.SCREENHEIGHT, SDL_LOGICAL_PRESENTATION_LETTERBOX);
 
     /* Load assets into SDL_Texture lists */
@@ -52,18 +58,22 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     if (!isEmpty(game.ENTITYTEMPLATES, "Empty ENTITYTEMPLATES")) {
         for (auto& [_, entityTemplate] : game.ENTITYTEMPLATES) {
             if (entityTemplate.type > 0) {
-                entityTemplate.textures = asset.loadTexturesInto(renderer, entityTemplate.texturePaths);
+                entityTemplate.textures = asset.loadTexturesFrom(renderer, entityTemplate.texturePaths);
             }
         }
     }
     if (!isEmpty(game.TILEPATHS, "Empty TILEPATHS")) {
-        game.mapTileList = asset.loadTexturesInto(renderer, game.TILEPATHS);
+        game.mapTileList = asset.loadTexturesFrom(renderer, game.TILEPATHS);
     }
     if (!isEmpty(game.ICONPATHS, "Empty ICONPATHS")) {
-        game.iconList = asset.loadTexturesInto(renderer, game.ICONPATHS);
+        game.iconList = asset.loadTexturesFrom(renderer, game.ICONPATHS);
     }
     if (!isEmpty(game.AUDIOPATHS, "Empty AUDIOPATHS")) {
-        audio.createStream();
+        audio.createMixer();
+        audio.audioList = audio.loadAudiosFrom(game.AUDIOPATHS);
+        audio.trackList.push_back(audio.createTrack());
+        audio.addAudio(audio.trackList[0], audio.audioList[audio.bgtype]);
+        audio.playTrack(audio.trackList[0]);
     }
 
     interface.font = asset.loadFont(game.FONTPATH, game.FONTSIZE);
@@ -129,12 +139,12 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
         }
     }
 
-    /* Ensure the player is the final processed entity to guarantee its index is known */
+    /* Process the player */
     player.applyDisplacement(input.getMoveControls(game) * player.speed * game.delta, game.entityOrder);
     player.setSprite();
     player.updateEntity(cam);
-    int playeridx = render.orderEntity(game.entityOrder, &player);
-    int closestidx = player.getClosestTarget(game.entityOrder, "npc", playeridx, player.dir, player.range);
+    render.orderEntity(game.entityOrder, &player);
+    Entity* closest = player.getClosestTarget(game.entityOrder, "npc");
 
     /* Render the entities */
     for (Entity* entity : game.entityOrder) {
@@ -146,8 +156,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* Interactivity and narration */
     const float TEXTBOXHEIGHT = 120.0f;
     const float TEXTBOXMARGIN = 10.0f;
-    if (closestidx != -1) {
-        Entity* closest = game.entityOrder[closestidx];
+    if (closest) {
         if (!game.DIALOGUE[closest->type].empty()) {
             game.highlight(renderer, closest->drect);
             if (input.isKeyDown(SDL_SCANCODE_Z, false) || input.isButtonDown(SDL_GAMEPAD_BUTTON_SOUTH, false)) {
@@ -157,14 +166,6 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
                 interface.renderTextBox(renderer, game, TEXTBOXHEIGHT, TEXTBOXMARGIN);
             }
         }
-    }
-
-    /* Play audio */
-    audio.bgtype = 1;
-    if (SDL_GetAudioStreamQueued(audio.stream) == 0) {
-        SDL_free(audio.bg);
-        audio.bg = audio.loadAudio(game.AUDIOPATHS[audio.bgtype]);
-        audio.addAudio(audio.bg);
     }
 
     /* Line so it's canon */
@@ -228,12 +229,18 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
     for (SDL_Texture *bits : interface.text.texture) {
         SDL_DestroyTexture(bits);
     }
+    for (MIX_Audio *bits : audio.audioList) {
+        MIX_DestroyAudio(bits);
+    }
+    for (MIX_Track *bits : audio.trackList) {
+        MIX_DestroyTrack(bits);
+    }
+    MIX_DestroyMixer(audio.mixer);
+    MIX_Quit();
+
     TTF_CloseFont(interface.font);
     TTF_Quit();
 
     SDL_CloseGamepad(input.gamepad);
-
-    SDL_free(audio.bg);
-    SDL_DestroyAudioStream(audio.stream);
     /* SDL will clean up the window/renderer for us. */
 }

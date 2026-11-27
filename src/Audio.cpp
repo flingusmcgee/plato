@@ -1,21 +1,46 @@
 #include "Audio.h"
 
-Uint8* Audio::loadAudio(std::string path) {
-    Uint8 *audio;
-    if (!SDL_LoadWAV(path.c_str(), &spec, &audio, &len)) {
-        SDL_Log("WAVE load error: %s", SDL_GetError());
+void Audio::createMixer() {
+    mixer = MIX_CreateMixerDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, NULL);
+    if (!mixer) {
+        SDL_Log("Create mixer error: %s", SDL_GetError());
+    }
+}
+
+MIX_Track* Audio::createTrack() {
+    MIX_Track *track = MIX_CreateTrack(mixer);
+    if (!track) {
+        SDL_Log("Create audio track error: %s", SDL_GetError());
+    }
+    return track;
+}
+
+MIX_Audio* Audio::loadAudio(std::string path) {
+    MIX_Audio *audio = MIX_LoadAudio(mixer, path.c_str(), true);
+    if (!audio) {
+        SDL_Log("Audio load error: %s", SDL_GetError());
     }
     return audio;
 }
 
-void Audio::createStream() {
-    spec = { SDL_AUDIO_S16LE, 2, 44100 };
-    stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
-    SDL_ResumeAudioStreamDevice(stream);
+std::vector<MIX_Audio*> Audio::loadAudiosFrom(std::vector<std::string> pathList) {
+    std::vector<MIX_Audio*> convertedList;
+    for (std::string path : pathList) {
+        convertedList.push_back(loadAudio(path));
+    }
+    return convertedList;
 }
 
-void Audio::addAudio(Uint8 *audio) {
-    if (!SDL_PutAudioStreamData(stream, audio, len)) {
-        SDL_Log("Audio stream add error: %s", SDL_GetError());
+void Audio::addAudio(MIX_Track *track, MIX_Audio *audio) {
+    if (!MIX_SetTrackAudio(track, audio)) {
+        SDL_Log("Add audio error: %s", SDL_GetError());
+    }
+}
+
+void Audio::playTrack(MIX_Track *track) {
+    SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_SetNumberProperty(props, MIX_PROP_PLAY_LOOPS_NUMBER, -1);
+    if (!MIX_PlayTrack(track, props)) {
+        SDL_Log("Play track error: %s", SDL_GetError());
     }
 }

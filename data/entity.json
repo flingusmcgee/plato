@@ -20,7 +20,8 @@
             "layer": 2
         },
         "speed": 500.0,
-        "range": 150
+        "range": 150.0,
+        "searchangle": 0.8
     },
     "LOLLI": {
         "group": "npc",

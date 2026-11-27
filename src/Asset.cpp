@@ -30,7 +30,7 @@ SDL_Texture* Asset::loadTexture(SDL_Renderer *renderer, std::string filePath) {
 }
 
 /* Load all textures from a pathList to a suitable container SDL_Texture list for quick reference. */
-std::vector<SDL_Texture *> Asset::loadTexturesInto(SDL_Renderer *renderer, std::vector<std::string> pathList) {
+std::vector<SDL_Texture*> Asset::loadTexturesFrom(SDL_Renderer *renderer, std::vector<std::string> pathList) {
     std::vector<SDL_Texture *> convertedList;
     for (std::string path : pathList) {
         convertedList.push_back(loadTexture(renderer, path));

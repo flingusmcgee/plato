@@ -3,14 +3,16 @@
 
 class Audio {
     public: 
-        SDL_AudioStream *stream;
-        SDL_AudioSpec spec;
-        Uint32 len;
+        MIX_Mixer *mixer;
+        int bgtype = 1;
 
-        Uint8 *bg;
-        int bgtype;
+        std::vector<MIX_Audio*> audioList;
+        std::vector<MIX_Track*> trackList;
 
-        Uint8* loadAudio(std::string path);
-        void createStream();
-        void addAudio(Uint8 *audio);
+        void createMixer();
+        MIX_Track* createTrack();
+        MIX_Audio* loadAudio(std::string path);
+        std::vector<MIX_Audio*> loadAudiosFrom(std::vector<std::string> pathList);
+        void addAudio(MIX_Track *track, MIX_Audio *audio);
+        void playTrack(MIX_Track *track);
 };

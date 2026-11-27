@@ -34,8 +34,8 @@ class Game {
         std::vector<std::vector<std::string>> DIALOGUE;
 
         /* Gameloop variables */
-        std::vector<SDL_Texture *> mapTileList;
-        std::vector<SDL_Texture *> iconList;
+        std::vector<SDL_Texture*> mapTileList;
+        std::vector<SDL_Texture*> iconList;
         Uint64 ticks;
         float delta;
         bool interacting;

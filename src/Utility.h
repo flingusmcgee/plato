@@ -1,6 +1,7 @@
 #pragma once
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
+#include <SDL3_mixer/SDL_mixer.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <string>
 #include <string_view>
@@ -23,7 +24,7 @@ struct Vector {
 };
 
 struct Text {
-    std::vector<SDL_Texture *> texture;
+    std::vector<SDL_Texture*> texture;
     std::vector<std::string> data;
     std::vector<float> w;
     float h;

@@ -10,6 +10,7 @@ Entity::Entity(const EntityTemplate& base, Vector spawnpos) {
     hitboxLayer = base.hitboxLayer;
     speed    = base.speed;
     range    = base.range;
+    searchAngle = base.searchAngle;
 
     prect = translate(prect, spawnpos);
 }
@@ -81,32 +82,32 @@ void Entity::setSprite() {
 }
 
 /* Finds the entities within a circle around an entity and returns the closest. Can be configured to search only in a group */
-int Entity::getClosestTarget(const std::vector<Entity*> order, std::string group, int currentidx, float currentdir, float range) {
-    inRange = { };
+Entity* Entity::getClosestTarget(const std::vector<Entity*> order, std::string group) {
+    Entity* closest = nullptr;
     float closestDist;
-    int closest = -1;
-    int lastidx = currentidx;
-    while (lastidx > 0 && order[currentidx]->prect.y - order[lastidx - 1]->prect.y <= range) {
-        --lastidx;
-    }
-    for (int i = lastidx; i < order.size(); ++i) {
-        if (SDL_fabsf(order[currentidx]->prect.y - order[i]->prect.y) > range) {
+
+    inRange = { };
+
+    for (Entity* entity : order) {
+        if (prect.y - entity->prect.y > range) {
+            continue;
+        }
+        if (prect.y - entity->prect.y < -range) {
             break;
         }
-        if (order[i]->group != group && !group.empty()) {
+        if (entity->group != group && !group.empty()) {
             continue;
         }
-        if (i == currentidx) {
+        if (entity == this) {
             continue;
         }
-        float distToTarget = order[currentidx]->getDistance(order[i]->prect);
-        float dirToTarget = order[currentidx]->getDirection(order[i]->prect);
+        float distToTarget = getDistance(entity->prect);
+        float dirToTarget = getDirection(entity->prect);
         if (distToTarget <= range) {
-            inRange.push_back(i);
-            float dirDifference = SDL_fabs(dirToTarget - currentdir);
-            const float SEARCHCONE = SDL_PI_F / 4;
-            if (SDL_min(dirDifference, 2 * SDL_PI_F - dirDifference) < SEARCHCONE && (distToTarget < closestDist || closest == -1)) {
-                closest = i;
+            inRange.push_back(entity);
+            float dirDifference = abs(dirToTarget - dir);
+            if (SDL_min(dirDifference, 2 * SDL_PI_F - dirDifference) < searchAngle && (!closest || distToTarget < closestDist)) {
+                closest = entity;
                 closestDist = distToTarget;
             }
         }

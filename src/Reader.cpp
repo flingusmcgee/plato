@@ -128,7 +128,8 @@ bool Reader::readGameData(Game& game) {
             entityTemplate.hitbox = { 0, 0, entity["hitbox"]["width"].asFloat(), entity["hitbox"]["height"].asFloat() };
             entityTemplate.hitboxLayer = entity["hitbox"]["layer"].asInt();
             entityTemplate.speed = entity["speed"].asFloat();
-            entityTemplate.range = entity["range"].asInt();
+            entityTemplate.range = entity["range"].asFloat();
+            entityTemplate.searchAngle = entity["searchangle"].asFloat();
         }
         game.ENTITYTEMPLATES[entityid] = entityTemplate;
     }
@@ -174,7 +175,8 @@ bool Reader::readGameData(Game& game) {
             std::printf("  HITBOX: %.1f x %.1f\n", entity.hitbox.w, entity.hitbox.h);
             std::printf("  SPEED: %.1f\n", entity.speed);
             if (entity.range) {
-                std::printf("  RANGE: %d\n", entity.range);
+                std::printf("  RANGE: %.1f\n", entity.range);
+                std::printf("  SEARCHANGLE: %.1f\n", entity.searchAngle);
             }
         }
     }
