@@ -64,6 +64,19 @@ void Interface::clearText() {
     line = 0;
     for (SDL_Texture *bits : text.texture) {
         SDL_DestroyTexture(bits);
-        bits = NULL;
+        bits = nullptr;
     }
+}
+
+void Interface::setFont(TTF_Font* font) {
+    this->font = font;
+}
+
+TTF_Font* Interface::getFont() {
+    return font;
+}
+
+void Interface::quit() {
+    clearText();
+    TTF_CloseFont(font);
 }

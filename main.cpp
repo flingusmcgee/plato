@@ -62,21 +62,26 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
             }
         }
     }
+
     if (!isEmpty(game.TILEPATHS, "Empty TILEPATHS")) {
         game.mapTileList = asset.loadTexturesFrom(renderer, game.TILEPATHS);
     }
+
     if (!isEmpty(game.ICONPATHS, "Empty ICONPATHS")) {
         game.iconList = asset.loadTexturesFrom(renderer, game.ICONPATHS);
     }
+
     if (!isEmpty(game.AUDIOPATHS, "Empty AUDIOPATHS")) {
         audio.createMixer();
         audio.audioList = audio.loadAudiosFrom(game.AUDIOPATHS);
         audio.trackList.push_back(audio.createTrack());
-        audio.addAudio(audio.trackList[0], audio.audioList[audio.bgtype]);
+        audio.addAudio(audio.trackList[0], audio.getBGAudio());
         audio.playTrack(audio.trackList[0]);
     }
 
-    interface.font = asset.loadFont(game.FONTPATH, game.FONTSIZE);
+    if (!isEmpty(game.FONTPATH, "Empty FONTPATH")) {
+        interface.setFont(asset.loadFont(game.FONTPATH, game.FONTSIZE));
+    }
 
     input.initKeyboard();
 
@@ -88,17 +93,21 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
     if (event->type == SDL_EVENT_QUIT) {
         return SDL_APP_SUCCESS;
     }
+
+    if (event->type == SDL_EVENT_KEY_DOWN) {
+        if (event->key.key == SDLK_ESCAPE) {
+            return SDL_APP_SUCCESS;
+        }
+    }
+
     if (event->type == SDL_EVENT_GAMEPAD_ADDED) {
         SDL_Log("Gamepad inserted: %u", event->gdevice.which);
         input.initGamepad(SDL_OpenGamepad(event->gdevice.which));
-        if (!input.gamepad) {
-            SDL_Log("Gamepad not detected");
-        }
     }
+
     if (event->type == SDL_EVENT_GAMEPAD_REMOVED) {
         SDL_Log("Gamepad disconnected");
-        SDL_CloseGamepad(input.gamepad);
-        input.gamepad = NULL;
+        input.clearGamepad();
     }
 
     return SDL_APP_CONTINUE;
@@ -106,16 +115,13 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 
 /* This function runs once per frame, and is the heart of the program. */
 SDL_AppResult SDL_AppIterate(void *appstate) {
-    SDL_SetRenderDrawColor(renderer, 249, 245, 236, SDL_ALPHA_OPAQUE);
-    SDL_RenderClear(renderer);
-
     game.ticks = SDL_GetTicksNS();
     static Uint64 lastframe;
     game.delta = (float) (game.ticks - lastframe) / NSCOEFFICIENT;
     lastframe = game.ticks;
 
-    game.entityOrder = { };
-    input.updateJoysticks();
+    SDL_SetRenderDrawColor(renderer, 249, 245, 236, SDL_ALPHA_OPAQUE);
+    SDL_RenderClear(renderer);  
 
     /* Define the player and the camera */
     const Vector playerSpawn = { game.SCREENWIDTH / 2, game.SCREENHEIGHT / 2 };
@@ -130,26 +136,33 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* Process all entity characters */
     for (auto& [id, entity] : game.existingEntities) {
         if (entity.group == "enemy") {
-            entity.applyDisplacement(entity.getChaseVector(player) * game.delta, game.entityOrder);
+            entity.applyDisplacement(entity.getChaseVectorTo(player) * entity.speed * game.delta, game.entityOrder);
             entity.updateEntity(cam);
         }
-        entity.setRenderPosition(cam);
+        entity.updateRenderPosition(cam);
         if (game.isInView(entity.drect)) {
-            render.orderEntity(game.entityOrder, &entity);
+            game.orderEntity(&entity);
+        }
+        else {
+            entity.ordered = false;
         }
     }
 
     /* Process the player */
     player.applyDisplacement(input.getMoveControls(game) * player.speed * game.delta, game.entityOrder);
-    player.setSprite();
+    player.updateSprite();
     player.updateEntity(cam);
-    render.orderEntity(game.entityOrder, &player);
+    game.orderEntity(&player);
     Entity* closest = player.getClosestTarget(game.entityOrder, "npc");
 
     /* Render the entities */
-    for (Entity* entity : game.entityOrder) {
-        if (game.isInView(entity->drect)) {
-            SDL_RenderTexture(renderer, entity->textures.at(entity->texture), NULL, &entity->drect);
+    for (auto it = game.entityOrder.begin(); it != game.entityOrder.end(); ) {
+        if ((*it)->ordered) {
+            SDL_RenderTexture(renderer, (*it)->getSprite(), NULL, &(*it)->drect);
+            ++it;
+        }
+        else {
+            it = game.entityOrder.erase(it);
         }
     }
 
@@ -174,17 +187,17 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
     /* Show boxes */
     if (game.SHOWBOXES) {
-        render.renderCircle(renderer, cam.offsetToCamera(player.prect).x, cam.offsetToCamera(player.prect).y, player.range);
+        render.renderCircle(renderer, cam.offsetToCamera(player.prect).x, cam.offsetToCamera(player.prect).y, player.getRange());
         for (Entity* entity : game.entityOrder) {
             render.renderBigPoint(renderer, cam.offsetToCamera(entity->prect).x, cam.offsetToCamera(entity->prect).y, 6);
-            SDL_FRect hitbox { cam.offsetToCamera(entity->hitbox).x, cam.offsetToCamera(entity->hitbox).y, entity->hitbox.w, entity->hitbox.h };
-            if (entity->hitboxLayer == 1) {
+            SDL_FRect hitbox = cam.offsetToCamera(entity->getHitbox());
+            if (entity->getHitbox().layer == 1) {
                 SDL_SetRenderDrawColor(renderer, 0, 255, 255, SDL_ALPHA_OPAQUE);
             }
-            if (entity->hitboxLayer == 2) {
+            if (entity->getHitbox().layer == 2) {
                 SDL_SetRenderDrawColor(renderer, 255, 0, 255, SDL_ALPHA_OPAQUE);
             }
-            if (entity->hitboxLayer == 3) {
+            if (entity->getHitbox().layer == 3) {
                 SDL_SetRenderDrawColor(renderer, 255, 255, 0, SDL_ALPHA_OPAQUE);
             }
             SDL_RenderRect(renderer, &hitbox);
@@ -196,12 +209,12 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     SDL_RenderDebugTextFormat(renderer, 10, 10, "fps: %.1f", (game.delta) ? 1.0f / game.delta : 0);
     SDL_RenderDebugTextFormat(renderer, 10, 20, "x: %.1f", player.prect.x);
     SDL_RenderDebugTextFormat(renderer, 10, 30, "y: %.1f", player.prect.y);
-    SDL_RenderDebugTextFormat(renderer, 10, 40, "facing: %.1f", player.dir * 180 / SDL_PI_F);
+    SDL_RenderDebugTextFormat(renderer, 10, 40, "facing: %.1f", player.getDir() * 180 / SDL_PI_F);
     SDL_RenderDebugTextFormat(renderer, 10, 50, "cam x: %.1f", cam.origin.x);
     SDL_RenderDebugTextFormat(renderer, 10, 60, "cam y: %.1f", cam.origin.y);
     SDL_RenderDebugTextFormat(renderer, 10, 70, "rendered tiles / entities: %d / %zu", renderedTiles, game.entityOrder.size());
     SDL_RenderDebugTextFormat(renderer, 10, 80, "total entities: %zu", game.existingEntities.size() + 1);
-    SDL_RenderDebugTextFormat(renderer, 10, 90, "input: %s", input.gamepad ? SDL_GetGamepadName(input.gamepad) : "keyboard");
+    SDL_RenderDebugTextFormat(renderer, 10, 90, "input: %s", input.getGamepad() ? SDL_GetGamepadName(input.getGamepad()) : "keyboard");
 
     for (int i = 0; i < game.entityOrder.size(); ++i) {
         SDL_RenderDebugTextFormat(renderer, 10, game.SCREENHEIGHT - (game.entityOrder.size() - i) * 10, "%s %.1f %.1f", game.NPCSET.at(game.entityOrder[i]->type).c_str(), game.entityOrder[i]->prect.x, game.entityOrder[i]->prect.y);
@@ -215,32 +228,12 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 /* This function runs once at shutdown. */
 void SDL_AppQuit(void *appstate, SDL_AppResult result) {
-    for (auto& [_, entityTemplate] : game.ENTITYTEMPLATES) {
-        for (SDL_Texture *bits : entityTemplate.textures) {
-            SDL_DestroyTexture(bits);
-        }
-    }
-    for (SDL_Texture *bits : game.mapTileList) {
-        SDL_DestroyTexture(bits);
-    }
-    for (SDL_Texture *bits : game.iconList) {
-        SDL_DestroyTexture(bits);
-    }
-    for (SDL_Texture *bits : interface.text.texture) {
-        SDL_DestroyTexture(bits);
-    }
-    for (MIX_Audio *bits : audio.audioList) {
-        MIX_DestroyAudio(bits);
-    }
-    for (MIX_Track *bits : audio.trackList) {
-        MIX_DestroyTrack(bits);
-    }
-    MIX_DestroyMixer(audio.mixer);
+    game.quit();
+    audio.quit();
+    input.clearGamepad();
+    interface.quit();
     MIX_Quit();
-
-    TTF_CloseFont(interface.font);
     TTF_Quit();
-
-    SDL_CloseGamepad(input.gamepad);
+    
     /* SDL will clean up the window/renderer for us. */
 }

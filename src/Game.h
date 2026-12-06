@@ -43,7 +43,8 @@ class Game {
         std::map<std::string, Entity> existingEntities;
         std::vector<Entity*> entityOrder;
 
-        void loadGameData(const Game& external);
+        int orderEntity(Entity *entity);
         bool isInView(SDL_FRect rect) const;
         void highlight(SDL_Renderer *renderer, SDL_FRect drect);
+        void quit();
 };

@@ -1,38 +1,39 @@
 #include "Game.h"
 #include "Entity.h"
 
-/* Initialize game data using `reader.cpp` */
-void Game::loadGameData(const Game& external) {
-    /* Paths */
-    TILEPATHS    = external.TILEPATHS;
-    ICONPATHS    = external.ICONPATHS;
-    AUDIOPATHS   = external.AUDIOPATHS;
-    /* Screen */
-    SCREENWIDTH  = external.SCREENWIDTH;
-    SCREENHEIGHT = external.SCREENHEIGHT;
-    FONTPATH     = external.FONTPATH;
-    FONTSIZE     = external.FONTSIZE;
-    FONTSPEED    = external.FONTSPEED;
-    ANIMATIONSPEED  = external.ANIMATIONSPEED;
-    SHOWBOXES    = external.SHOWBOXES;
-    /* Entities */
-    ENTITYTEMPLATES = external.ENTITYTEMPLATES;
-    /* Map */
-    MAXENTITIES  = external.MAXENTITIES;
-    MAPWIDTH     = external.MAPWIDTH;
-    MAPHEIGHT    = external.MAPHEIGHT;
-    TILEWIDTH    = external.TILEWIDTH;
-    TILEHEIGHT   = external.TILEHEIGHT;
-    MAPSET       = external.MAPSET;
-    MAP          = external.MAP;
-    NPCSET       = external.NPCSET;
-    NPC          = external.NPC;
-    DIALOGUE     = external.DIALOGUE;
+/* Adds entities to a y-ordered list for physics and rendering. Returns the index of the added entity */
+int Game::orderEntity(Entity *entity) {
+    if (entity->ordered) {
+        auto it = std::find(entityOrder.begin(), entityOrder.end(), entity);
+        if (it != entityOrder.end()) {
+            entityOrder.erase(it);
+        }
+    }
+
+    int idx = 0;
+    if (entityOrder.empty()) {
+        entityOrder.push_back(entity);
+    }
+    else {
+        for (auto it = entityOrder.begin(); it != entityOrder.end(); ++it) {
+            if (entity->prect.y <= (*it)->prect.y) {
+                entityOrder.insert(it, entity);
+                break;
+            }
+            ++idx;
+        }
+        if (entity->prect.y > entityOrder.back()->prect.y) {
+            entityOrder.push_back(entity);
+        }
+    }
+
+    entity->ordered = true;
+    return idx;
 }
 
 /* Accepts the render rectangle `drect` of the target */
-bool Game::isInView(SDL_FRect rect) const {
-    return rect.x > -rect.w && rect.x < SCREENWIDTH && rect.y > -rect.h && rect.y < SCREENHEIGHT;
+bool Game::isInView(SDL_FRect drect) const {
+    return drect.x > -drect.w && drect.x < SCREENWIDTH && drect.y > -drect.h && drect.y < SCREENHEIGHT;
 }
 
 void Game::highlight(SDL_Renderer *renderer, SDL_FRect drect) {
@@ -40,4 +41,18 @@ void Game::highlight(SDL_Renderer *renderer, SDL_FRect drect) {
     SDL_FRect highlighter = drect;
     highlighter.y += SDL_sinf((float) ticks / NSCOEFFICIENT * ANIMATIONSPEED) * DISTANCE;
     SDL_RenderTexture(renderer, iconList[0], NULL, &highlighter);
+}
+
+void Game::quit() {
+    for (auto& [_, entityTemplate] : ENTITYTEMPLATES) {
+        for (SDL_Texture *texture : entityTemplate.textures) {
+            SDL_DestroyTexture(texture);
+        }
+    }
+    for (SDL_Texture *mapTile : mapTileList) {
+        SDL_DestroyTexture(mapTile);
+    }
+    for (SDL_Texture *icon : iconList) {
+        SDL_DestroyTexture(icon);
+    }
 }

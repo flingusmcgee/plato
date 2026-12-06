@@ -3,25 +3,25 @@
 /* Loads a texture asset and adds it to a suitable container SDL_Texture list */
 SDL_Texture* Asset::loadTexture(SDL_Renderer *renderer, std::string filePath) {
     if (filePath.empty()) {
-        return NULL;
+        return nullptr;
     }
     
-    char *path = NULL;
-    SDL_Surface *surface = NULL;
-    SDL_Texture *texture = NULL;
+    char *path = nullptr;
+    SDL_Surface *surface = nullptr;
+    SDL_Texture *texture = nullptr;
 
     SDL_asprintf(&path, filePath.c_str(), SDL_GetBasePath());
 
     surface = IMG_Load(path);
     if (!surface) {
         SDL_Log("Surface load failed: %s", SDL_GetError());
-        return NULL;
+        return nullptr;
     }
 
     texture = SDL_CreateTextureFromSurface(renderer, surface);
     if (!texture) {
         SDL_Log("Texture conversion failed: %s", SDL_GetError());
-        return NULL;
+        return nullptr;
     }
 
     SDL_free(path);
@@ -29,7 +29,7 @@ SDL_Texture* Asset::loadTexture(SDL_Renderer *renderer, std::string filePath) {
     return texture;
 }
 
-/* Load all textures from a pathList to a suitable container SDL_Texture list for quick reference. */
+/* Load all textures from a pathList to a suitable container SDL_Texture list for quick reference */
 std::vector<SDL_Texture*> Asset::loadTexturesFrom(SDL_Renderer *renderer, std::vector<std::string> pathList) {
     std::vector<SDL_Texture *> convertedList;
     for (std::string path : pathList) {
@@ -38,8 +38,14 @@ std::vector<SDL_Texture*> Asset::loadTexturesFrom(SDL_Renderer *renderer, std::v
     return convertedList;
 }
 
+/* Load a font. Note that font size does not scale with aspect ratio */
 TTF_Font* Asset::loadFont(std::string fontPath, float fontSize) {
-    return TTF_OpenFont(fontPath.c_str(), fontSize * 10);
+    TTF_Font* font = TTF_OpenFont(fontPath.c_str(), fontSize * 10);
+    if (!font) {
+        SDL_Log("Font load failed: %s", SDL_GetError());
+        return nullptr;
+    }
+    return font;
 }
 
 /* Load a Text object with line-separated dialogue and attributes */
@@ -67,8 +73,8 @@ Text Asset::loadTextTexture(SDL_Renderer *renderer, TTF_Font* font, std::string 
         remaining = text.substr(totalLen);
     }
 
-    SDL_Surface *surface = NULL;
-    SDL_Texture *texture = NULL;
+    SDL_Surface *surface = nullptr;
+    SDL_Texture *texture = nullptr;
     std::vector<SDL_Texture *> textures;
     std::vector<float> w;
     float h;

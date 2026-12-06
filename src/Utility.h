@@ -5,6 +5,7 @@
 #include <SDL3_ttf/SDL_ttf.h>
 #include <string>
 #include <string_view>
+#include <algorithm>
 #include <vector>
 #include <format>
 #include <map>

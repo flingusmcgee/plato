@@ -2,10 +2,7 @@
 #include "Utility.h"
 
 class Audio {
-    public: 
-        MIX_Mixer *mixer;
-        int bgtype = 1;
-
+    public:
         std::vector<MIX_Audio*> audioList;
         std::vector<MIX_Track*> trackList;
 
@@ -15,4 +12,12 @@ class Audio {
         std::vector<MIX_Audio*> loadAudiosFrom(std::vector<std::string> pathList);
         void addAudio(MIX_Track *track, MIX_Audio *audio);
         void playTrack(MIX_Track *track);
+        MIX_Mixer* getMixer();
+        MIX_Audio* getBGAudio();
+
+        void quit();
+    
+    private:
+        MIX_Mixer *mixer;
+        int bgtype = 1;
 };

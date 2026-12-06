@@ -15,7 +15,7 @@ SDL_FRect translate(SDL_FRect rect, Vector offset) {
     return { rect.x + offset.x, rect.y + offset.y, rect.w, rect.h };
 }
 
-/* Converts a movement vector into a translatable offset value */
+/* Converts an angle and magnitude into a translatable offset value */
 Vector getVector(float angle, float magnitude) {
     return { SDL_cosf(angle) * magnitude, SDL_sinf(angle) * magnitude };
 }

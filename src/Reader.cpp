@@ -125,8 +125,7 @@ bool Reader::readGameData(Game& game) {
                 entityTemplate.texturePaths.push_back(PATHBASE + path.asString());
             }
             entityTemplate.rect = { 0, 0, entity["texture"]["width"].asFloat(), entity["texture"]["height"].asFloat() };
-            entityTemplate.hitbox = { 0, 0, entity["hitbox"]["width"].asFloat(), entity["hitbox"]["height"].asFloat() };
-            entityTemplate.hitboxLayer = entity["hitbox"]["layer"].asInt();
+            entityTemplate.hitbox = { 0, 0, entity["hitbox"]["width"].asFloat(), entity["hitbox"]["height"].asFloat(), entity["hitbox"]["layer"].asInt() };
             entityTemplate.speed = entity["speed"].asFloat();
             entityTemplate.range = entity["range"].asFloat();
             entityTemplate.searchAngle = entity["searchangle"].asFloat();

@@ -40,28 +40,6 @@ int Render::renderMap(SDL_Renderer *renderer, Game& game, const Camera& camera) 
     return renderedTiles;
 }
 
-/* Aligns entities to a pseudo z-index in preparation of rendering. Returns the index of the newly added entity */
-int Render::orderEntity(std::vector<Entity*>& order, Entity *entity) {
-    int idx = 0;
-    if (order.empty()) {
-        order.push_back(entity);
-    }
-    else {
-        for (auto it = order.begin(); it != order.end(); ++it) {
-            if (entity->prect.y <= (*it)->prect.y) {
-                order.insert(it, entity);
-                break;
-            }
-            ++idx;
-        }
-        if (entity->prect.y > order.back()->prect.y) {
-            order.push_back(entity);
-        }
-    }
-
-    return idx;
-}
-
 /* Intended to replace `SDL_RenderPoint`. Debug purposes only */
 void Render::renderBigPoint(SDL_Renderer *renderer, float x, float y, float size) {
     SDL_FRect rect;
