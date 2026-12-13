@@ -1,0 +1,22 @@
+{
+    "mapwidth": 6,
+    "mapheight": 5,
+    "map": [
+        "BLANK", "BLANK", "BLANK", "BLANK", "BLANK", "BLANK",
+        "BLANK", "GRASS", "GRASS", "GRASS", "STONE", "SAND" ,
+        "BLANK", "GRASS", "GRASS", "GRASS", "STONE", "SAND" ,
+        "BLANK", "GRASS", "GRASS", "GRASS", "STONE", "SAND" ,
+        "BLANK", "WATER", "WATER", "WATER", "WATER", "SAND"
+    ],
+    "npc": [
+        "TEETH", "LOLLI", "EMPTY", "EMPTY", "EMPTY", "EMPTY",
+        "EMPTY", "EMPTY", "EMPTY", "LOLLI", "EMPTY", "EMPTY",
+        "EMPTY", "EMPTY", "LOLLI", "LOLLI", "EMPTY", "EMPTY",
+        "EMPTY", "EMPTY", "EMPTY", "EMPTY", "EMPTY", "EMPTY",
+        "EMPTY", "EMPTY", "EMPTY", "LOLLI", "LOLLI", "TEETH"
+    ],
+    "music": [
+        "assets/sound_machine_short.wav",
+        "assets/sound_machine.wav"
+    ]
+}

@@ -26,8 +26,8 @@ void Interface::createTextBox(SDL_Renderer *renderer, Game& game, Entity *entity
     if (game.interacting && progress < 1) {
         Asset asset;
         std::string textdata = game.DIALOGUE[entity->type][page];
-        for (SDL_Texture *bits : text.texture) {
-            SDL_DestroyTexture(bits);
+        for (SDL_Texture *texture : text.textures) {
+            SDL_DestroyTexture(texture);
         }
         text = asset.loadTextTexture(renderer, font, textdata, { 0, 0, 0, 255 }, maxWidth);
         text.reftick = game.ticks;
@@ -51,20 +51,20 @@ void Interface::renderTextBox(SDL_Renderer *renderer, const Game& game, float he
     SDL_RenderFillRect(renderer, &textbox);
     for (int i = 0; i < line; ++i) {
         textrect.w = text.w[i];
-        SDL_RenderTexture(renderer, text.texture[i], NULL, &textrect);
+        SDL_RenderTexture(renderer, text.textures[i], NULL, &textrect);
         textrect.y += text.h;
     }
     textsrcrect.w = text.w[line] * progress * 10;
     textrect.w = text.w[line] * progress;
-    SDL_RenderTexture(renderer, text.texture[line], &textsrcrect, &textrect);
+    SDL_RenderTexture(renderer, text.textures[line], &textsrcrect, &textrect);
 }
 
 void Interface::clearText() {
     page = 0;
     line = 0;
-    for (SDL_Texture *bits : text.texture) {
-        SDL_DestroyTexture(bits);
-        bits = nullptr;
+    for (SDL_Texture *texture : text.textures) {
+        SDL_DestroyTexture(texture);
+        texture = nullptr;
     }
 }
 

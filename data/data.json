@@ -5,10 +5,6 @@
         "icons": [
             "assets/pointer.png"
         ],
-        "bgmusic": [
-            "assets/sound_machine_short.wav",
-            "assets/sound_machine.wav"
-        ],
         "font": {
             "path": "assets/Barriecito-Regular.ttf",
             "size": 30,
@@ -19,16 +15,18 @@
         },
         "showboxes": true
     },
-    "entityid": [
+    "entityids": [
         "EMPTY",
         "TIMMY",
         "LOLLI",
         "TEETH"
     ],
+    "mapids": [
+        "PLATO",
+        "HOUSE"
+    ],
     "map": {
         "maxentities": 100,
-        "mapwidth": 6,
-        "mapheight": 5,
         "tilewidth": 256,
         "tileheight": 256,
         "texture": [
@@ -39,29 +37,13 @@
             "assets/sand.png",
             "assets/water.png"
         ],
-        "id": [
+        "tileids": [
             "BLANK",
             "GRASS",
             "STONE",
             "DIRT",
             "SAND",
             "WATER"
-        ]
-    },
-    "layout": {
-        "map": [
-            "BLANK", "BLANK", "BLANK", "BLANK", "BLANK", "BLANK",
-            "BLANK", "GRASS", "GRASS", "GRASS", "STONE", "SAND" ,
-            "BLANK", "GRASS", "GRASS", "GRASS", "STONE", "SAND" ,
-            "BLANK", "GRASS", "GRASS", "GRASS", "STONE", "SAND" ,
-            "BLANK", "WATER", "WATER", "WATER", "WATER", "SAND"
-        ],
-        "npc": [
-            "TEETH", "LOLLI", "EMPTY", "EMPTY", "EMPTY", "EMPTY",
-            "EMPTY", "EMPTY", "EMPTY", "LOLLI", "EMPTY", "EMPTY",
-            "EMPTY", "EMPTY", "LOLLI", "LOLLI", "EMPTY", "EMPTY",
-            "EMPTY", "EMPTY", "EMPTY", "EMPTY", "EMPTY", "EMPTY",
-            "EMPTY", "EMPTY", "EMPTY", "LOLLI", "LOLLI", "TEETH"
         ]
     }
 }

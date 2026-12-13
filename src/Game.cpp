@@ -1,5 +1,17 @@
 #include "Game.h"
 #include "Entity.h"
+#include "Reader.h"
+
+/* Replaces the current map and brings one entity along */
+void Game::setMap(int map, Entity& entity) {
+    Reader reader;
+    if (!reader.readMapData(*this, map)) {
+        SDL_Log("Couldn't load map data: %s", SDL_GetError());
+        return;
+    }
+    this->map = map;
+    entity.map = map;
+}
 
 /* Adds entities to a y-ordered list for physics and rendering. Returns the index of the added entity */
 int Game::orderEntity(Entity *entity) {
@@ -33,7 +45,14 @@ int Game::orderEntity(Entity *entity) {
 
 /* Accepts the render rectangle `drect` of the target */
 bool Game::isInView(SDL_FRect drect) const {
-    return drect.x > -drect.w && drect.x < SCREENWIDTH && drect.y > -drect.h && drect.y < SCREENHEIGHT;
+    return drect.x > -drect.w &&
+        drect.x < SCREENWIDTH &&
+        drect.y > -drect.h &&
+        drect.y < SCREENHEIGHT;
+}
+
+bool Game::isOnMap(const Entity& entity) const {
+    return entity.map == map;
 }
 
 void Game::highlight(SDL_Renderer *renderer, SDL_FRect drect) {
@@ -44,8 +63,8 @@ void Game::highlight(SDL_Renderer *renderer, SDL_FRect drect) {
 }
 
 void Game::quit() {
-    for (auto& [_, entityTemplate] : ENTITYTEMPLATES) {
-        for (SDL_Texture *texture : entityTemplate.textures) {
+    for (auto& entity : ENTITYTEMPLATES) {
+        for (SDL_Texture *texture : entity.textures) {
             SDL_DestroyTexture(texture);
         }
     }

@@ -1,7 +1,9 @@
 #include "Entity.h"
+#include "Game.h"
 #include "Camera.h"
 
-Entity::Entity(const EntityTemplate& base, Vector spawnpos) {
+Entity::Entity(const Game& game, int templateid, Vector spawnpos) {
+    EntityTemplate base = game.ENTITYTEMPLATES[templateid];
     type     = base.type;
     group    = base.group;
     textures = base.textures;
@@ -12,6 +14,7 @@ Entity::Entity(const EntityTemplate& base, Vector spawnpos) {
     searchAngle = base.searchAngle;
 
     prect = translate(prect, spawnpos);
+    map = game.map;
 }
 
 /* Displaces the entity */
@@ -24,18 +27,21 @@ void Entity::updateEntity(const Camera& camera) {
 }
 
 /* Tests an offset against collisions and applies it to displacement */
-void Entity::applyDisplacement(Vector offset, const std::vector<Entity*> order) {
+void Entity::applyDisplacement(Vector offset, const std::unordered_map<std::string, Entity>& allEntities) {
     if (offset.x != 0 || offset.y != 0) {
         Hitbox originalHitbox = hitbox;
         displacement = displacement + offset;
         
         hitbox.x = prect.x - hitbox.w / 2 + displacement.x;
-        for (Entity* entity : order) {
-            if (this == entity) {
+        for (auto& [_, entity] : allEntities) {
+            if (this == &entity) {
                 continue;
             }
-            if (entity->hitbox.layer <= hitbox.layer) {
-                if (isColliding(entity->hitbox)) {
+            if (map != entity.map) {
+                continue;
+            }
+            if (entity.hitbox.layer <= hitbox.layer) {
+                if (isColliding(entity.hitbox)) {
                     displacement.x -= offset.x;
                     hitbox.x = originalHitbox.x;
                     break;
@@ -43,12 +49,15 @@ void Entity::applyDisplacement(Vector offset, const std::vector<Entity*> order) 
             }
         }
         hitbox.y = prect.y - hitbox.h + displacement.y;
-        for (Entity* entity : order) {
-            if (this == entity) {
+        for (auto& [_, entity] : allEntities) {
+            if (this == &entity) {
                 continue;
             }
-            if (entity->hitbox.layer <= hitbox.layer) {
-                if (isColliding(entity->hitbox)) {
+            if (map != entity.map) {
+                continue;
+            }
+            if (entity.hitbox.layer <= hitbox.layer) {
+                if (isColliding(entity.hitbox)) {
                     displacement.y -= offset.y;
                     hitbox.y = originalHitbox.y;
                     break;

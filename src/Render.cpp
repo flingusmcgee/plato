@@ -5,14 +5,14 @@
 
 /* Render visible tiles and initialize map-bound entities using tileset/spriteset info. Returns the number of rendered tiles */
 int Render::renderMap(SDL_Renderer *renderer, Game& game, const Camera& camera) {
-    SDL_FRect tile = { 0, 0, (float) game.TILEWIDTH, (float) game.TILEHEIGHT };
+    SDL_FRect tile = { game.MAPOFFSET.x, game.MAPOFFSET.y, (float) game.TILEWIDTH, (float) game.TILEHEIGHT };
     int renderedTiles = 0;
     for (int i = 0; i < game.MAPHEIGHT; ++i) {
         for (int j = 0; j < game.MAPWIDTH; ++j) {
             /* Render map tiles */
             SDL_FRect tileOffset = camera.offsetToCamera(tile);
             if (game.isInView(tileOffset)) {
-                SDL_RenderTexture(renderer, game.mapTileList.at(game.MAP[i][j]), NULL, &tileOffset);
+                SDL_RenderTexture(renderer, game.mapTileList.at(game.TILEMAP[i][j]), NULL, &tileOffset);
                 ++renderedTiles;
             }
 
@@ -20,11 +20,11 @@ int Render::renderMap(SDL_Renderer *renderer, Game& game, const Camera& camera) 
             Vector entitypos;
             entitypos.x = getPhysicsAnchor(tile).x;
             entitypos.y = getPhysicsAnchor(tile).y;
-            if (game.NPC[i][j] > 0) {
-                std::string id = std::format("{}{}{}", game.NPCSET[game.NPC[i][j]], entitypos.x, entitypos.y);
+            if (game.NPCMAP[i][j] > 0) {
+                std::string id = std::format("{}{}{}", game.NPCSET[game.NPCMAP[i][j]], entitypos.x, entitypos.y);
                 if (game.existingEntities.size() < game.MAXENTITIES) {
                     if (!game.existingEntities.contains(id)) {
-                        Entity entity(game.ENTITYTEMPLATES.at(game.NPCSET[game.NPC[i][j]]), entitypos);
+                        Entity entity(game, game.NPCMAP[i][j], entitypos);
                         entity.updateEntity(camera);
                         game.existingEntities[id] = entity;
                     }
@@ -33,7 +33,7 @@ int Render::renderMap(SDL_Renderer *renderer, Game& game, const Camera& camera) 
 
             tile.x += game.TILEWIDTH;
         }
-        tile.x = 0;
+        tile.x = game.MAPOFFSET.x;
         tile.y += game.TILEHEIGHT;
     }
 

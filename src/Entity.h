@@ -1,6 +1,7 @@
 #pragma once
 #include "Utility.h"
 
+class Game;
 class Camera;
 
 struct Hitbox : SDL_FRect {
@@ -19,6 +20,12 @@ struct EntityTemplate {
     float searchAngle;
 };
 
+struct Effect {
+    std::string name;
+    int strength;
+    float time;
+};
+
 /**
  * Represents a movable, interactable, and modifiable object in the world.
  * - Defined entities MUST be listed in `data.json`, and references to their creation MUST use their unique identifier.
@@ -28,7 +35,7 @@ struct EntityTemplate {
 class Entity {
     public:
         Entity() = default;
-        Entity(const EntityTemplate& base, Vector spawnpos);
+        Entity(const Game& game, int templateid, Vector spawnpos);
 
         int type;
         std::string group;
@@ -36,9 +43,10 @@ class Entity {
         SDL_FRect drect; /* Rendering position */
         float speed;
         bool ordered = false;
+        int map;
 
         void updateEntity(const Camera& camera);
-        void applyDisplacement(Vector offset, const std::vector<Entity*> order);
+        void applyDisplacement(Vector offset, const std::unordered_map<std::string, Entity>& allEntities);
         void updateRenderPosition(const Camera& camera);
         void updateSprite();
         void inflictDamage(int amount);
@@ -61,8 +69,8 @@ class Entity {
         float range;
         float searchAngle;
         std::vector<Entity*> inRange;
-        std::map<std::string, int> effects;
-        int health;
+        std::vector<Effect> effects;
+        float health;
 
         bool isColliding(SDL_FRect target) const;
 };

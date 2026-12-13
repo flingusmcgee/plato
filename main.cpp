@@ -28,6 +28,10 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
         SDL_Log("Couldn't load game data: %s", SDL_GetError());
         return SDL_APP_FAILURE;
     }
+    if (!reader.readMapData(game, 0)) {
+        SDL_Log("Couldn't load map data: %s", SDL_GetError());
+        return SDL_APP_FAILURE;
+    }
 
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
         SDL_Log("Couldn't initialize SDL: %s", SDL_GetError());
@@ -56,9 +60,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     /* Load assets into SDL_Texture lists */
     Asset asset;
     if (!isEmpty(game.ENTITYTEMPLATES, "Empty ENTITYTEMPLATES")) {
-        for (auto& [_, entityTemplate] : game.ENTITYTEMPLATES) {
-            if (entityTemplate.type > 0) {
-                entityTemplate.textures = asset.loadTexturesFrom(renderer, entityTemplate.texturePaths);
+        for (auto& entity : game.ENTITYTEMPLATES) {
+            if (entity.type > 0) {
+                entity.textures = asset.loadTexturesFrom(renderer, entity.texturePaths);
             }
         }
     }
@@ -71,9 +75,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
         game.iconList = asset.loadTexturesFrom(renderer, game.ICONPATHS);
     }
 
-    if (!isEmpty(game.AUDIOPATHS, "Empty AUDIOPATHS")) {
+    if (!isEmpty(game.MUSICPATHS, "Empty MUSICPATHS")) {
         audio.createMixer();
-        audio.audioList = audio.loadAudiosFrom(game.AUDIOPATHS);
+        audio.audioList = audio.loadAudiosFrom(game.MUSICPATHS);
         audio.trackList.push_back(audio.createTrack());
         audio.addAudio(audio.trackList[0], audio.getBGAudio());
         audio.playTrack(audio.trackList[0]);
@@ -84,6 +88,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     }
 
     input.initKeyboard();
+
+    SDL_Log("Initialization complete");
 
     return SDL_APP_CONTINUE;
 }
@@ -125,9 +131,16 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
     /* Define the player and the camera */
     const Vector playerSpawn = { game.SCREENWIDTH / 2, game.SCREENHEIGHT / 2 };
-    static Entity player(game.ENTITYTEMPLATES["TIMMY"], playerSpawn);
+    static Entity player(game, game.NPCIDS["TIMMY"], playerSpawn);
     static Camera cam;
     cam.updateCamera(game, player.prect);
+    
+    if (game.map == 0 && player.prect.x > game.TILEWIDTH * game.MAPWIDTH) {
+        game.setMap(1, player);
+    }
+    else if (game.map == 1 && player.prect.x < game.MAPOFFSET.x) {
+        game.setMap(0, player);
+    }
 
     /* Render the map tiles and initialize map-bound entities */
     static Render render;
@@ -135,13 +148,18 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
     /* Process all entity characters */
     for (auto& [id, entity] : game.existingEntities) {
-        if (entity.group == "enemy") {
-            entity.applyDisplacement(entity.getChaseVectorTo(player) * entity.speed * game.delta, game.entityOrder);
-            entity.updateEntity(cam);
-        }
-        entity.updateRenderPosition(cam);
-        if (game.isInView(entity.drect)) {
-            game.orderEntity(&entity);
+        if (game.isOnMap(entity)) {
+            if (entity.group == "enemy") {
+                entity.applyDisplacement(entity.getChaseVectorTo(player) * entity.speed * game.delta, game.existingEntities);
+                entity.updateEntity(cam);
+            }
+            entity.updateRenderPosition(cam);
+            if (game.isInView(entity.drect)) {
+                game.orderEntity(&entity);
+            }
+            else {
+                entity.ordered = false;
+            }
         }
         else {
             entity.ordered = false;
@@ -149,7 +167,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     }
 
     /* Process the player */
-    player.applyDisplacement(input.getMoveControls(game) * player.speed * game.delta, game.entityOrder);
+    player.applyDisplacement(input.getMoveControls(game) * player.speed * game.delta, game.existingEntities);
     player.updateSprite();
     player.updateEntity(cam);
     game.orderEntity(&player);
@@ -217,7 +235,10 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     SDL_RenderDebugTextFormat(renderer, 10, 90, "input: %s", input.getGamepad() ? SDL_GetGamepadName(input.getGamepad()) : "keyboard");
 
     for (int i = 0; i < game.entityOrder.size(); ++i) {
-        SDL_RenderDebugTextFormat(renderer, 10, game.SCREENHEIGHT - (game.entityOrder.size() - i) * 10, "%s %.1f %.1f", game.NPCSET.at(game.entityOrder[i]->type).c_str(), game.entityOrder[i]->prect.x, game.entityOrder[i]->prect.y);
+        SDL_RenderDebugTextFormat(renderer, 10, game.SCREENHEIGHT - (game.entityOrder.size() - i) * 10, "%s %.1f %.1f",
+            game.NPCSET.at(game.entityOrder[i]->type).c_str(),
+            game.entityOrder[i]->prect.x, game.entityOrder[i]->prect.y
+        );
     }
 
     /* Show time! */

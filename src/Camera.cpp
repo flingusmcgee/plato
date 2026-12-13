@@ -3,8 +3,8 @@
 
 /* Track a position confined to map borders. */
 void Camera::updateCamera(const Game& game, const SDL_FRect& prect) {
-    float x = prect.x - game.SCREENWIDTH / 2;
-    float y = prect.y - game.SCREENHEIGHT / 2 - prect.h / 2;
+    float x = prect.x - game.SCREENWIDTH / 2 - game.MAPOFFSET.x;
+    float y = prect.y - game.SCREENHEIGHT / 2 - prect.h / 2 - game.MAPOFFSET.y;
 
     /* Constrain the camera to map dimensions */
     const int XCONSTRAINT = game.TILEWIDTH * game.MAPWIDTH - game.SCREENWIDTH;
@@ -31,6 +31,9 @@ void Camera::updateCamera(const Game& game, const SDL_FRect& prect) {
             origin.y = -YCONSTRAINT;
         }
     }
+
+    origin.x -= game.MAPOFFSET.x;
+    origin.y -= game.MAPOFFSET.y;
 }
 
 /* Offsets an object's position to camera origin */

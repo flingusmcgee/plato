@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <vector>
 #include <format>
-#include <map>
+#include <unordered_map>
 
 const Uint32 NSCOEFFICIENT = 1'000'000'000;
 
@@ -25,7 +25,7 @@ struct Vector {
 };
 
 struct Text {
-    std::vector<SDL_Texture*> texture;
+    std::vector<SDL_Texture*> textures;
     std::vector<std::string> data;
     std::vector<float> w;
     float h;

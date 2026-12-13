@@ -1,0 +1,18 @@
+{
+    "mapwidth": 3,
+    "mapheight": 3,
+    "map": [
+        "STONE", "STONE", "STONE",
+        "SAND" , "SAND" , "SAND" ,
+        "STONE", "STONE", "STONE"
+    ],
+    "npc": [
+        "EMPTY", "EMPTY", "EMPTY",
+        "EMPTY", "EMPTY", "LOLLI",
+        "EMPTY", "EMPTY", "EMPTY"
+    ],
+    "music": [
+        "assets/sound_machine_short.wav",
+        "assets/sound_machine.wav"
+    ]
+}
