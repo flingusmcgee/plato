@@ -1,6 +1,7 @@
 #pragma once
 #include "Utility.h"
 
+class Reader;
 class Entity;
 struct EntityTemplate;
 
@@ -49,7 +50,7 @@ class Game {
         std::unordered_map<std::string, Entity> existingEntities;
         std::vector<Entity*> entityOrder;
 
-        void setMap(int map, Entity& entity);
+        void setMap(const Reader& reader, int map);
         int orderEntity(Entity *entity);
         bool isInView(SDL_FRect rect) const;
         bool isOnMap(const Entity& entity) const;

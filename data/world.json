@@ -1,11 +1,11 @@
 {
     "PLATO": {
-        "data": "maps/plato.json",
+        "data": "data/maps/plato.json",
         "xoffset": 0,
         "yoffset": 0
     },
     "HOUSE": {
-        "data": "maps/house.json",
+        "data": "data/maps/house.json",
         "xoffset": 6,
         "yoffset": 0
     }

@@ -2,15 +2,13 @@
 #include "Entity.h"
 #include "Reader.h"
 
-/* Replaces the current map and brings one entity along */
-void Game::setMap(int map, Entity& entity) {
-    Reader reader;
+/* Replaces the current map */
+void Game::setMap(const Reader& reader, int map) {
     if (!reader.readMapData(*this, map)) {
         SDL_Log("Couldn't load map data: %s", SDL_GetError());
         return;
     }
     this->map = map;
-    entity.map = map;
 }
 
 /* Adds entities to a y-ordered list for physics and rendering. Returns the index of the added entity */

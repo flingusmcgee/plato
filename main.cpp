@@ -14,6 +14,7 @@
 static SDL_Window   *window   = nullptr;
 static SDL_Renderer *renderer = nullptr;
 static Game game;
+static Reader reader;
 static Audio audio;
 static Input input;
 static Interface interface;
@@ -23,7 +24,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     SDL_SetAppMetadata("plato game", "0.0", "com.plato.elmegacorp");
 
     /* Initialize with external data */
-    Reader reader;
+    reader.setPathBase();
     if (!reader.readGameData(game)) {
         SDL_Log("Couldn't load game data: %s", SDL_GetError());
         return SDL_APP_FAILURE;
@@ -136,11 +137,12 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     cam.updateCamera(game, player.prect);
     
     if (game.map == 0 && player.prect.x > game.TILEWIDTH * game.MAPWIDTH) {
-        game.setMap(1, player);
+        game.setMap(reader, 1);
     }
     else if (game.map == 1 && player.prect.x < game.MAPOFFSET.x) {
-        game.setMap(0, player);
+        game.setMap(reader, 0);
     }
+    player.map = game.map;
 
     /* Render the map tiles and initialize map-bound entities */
     static Render render;

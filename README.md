@@ -10,4 +10,4 @@ Up next: level switching and enemy combat.
 ## Completion Status
 * **INITIAL SETUP**: Basic entity and tileset rendering, basic controls and camera, temporary textures
 * **EARLY DEVELOPMENT**: Data-driven gameplay, npc dialogue, background music, improved entity support, general bugfixes
-* **FOUNDATIONAL SYSTEMS**: Enemies, hitboxes, map creation workflow
+* **FOUNDATIONAL SYSTEMS**: Enemies, hitboxes, map creation workflow, level switching

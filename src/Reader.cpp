@@ -13,12 +13,24 @@
     #define architecture "UNKNOWN"
 #endif
 
+void Reader::setPathBase() {
+    PATHBASE = SDL_GetBasePath();
+    if (!PATHBASE.empty()) {
+        size_t idx = PATHBASE.find_last_of("\\/");
+        for (int i = 0; i < 2; ++i) {
+            PATHBASE = PATHBASE.substr(0, idx);
+            idx = PATHBASE.find_last_of("\\/");
+        }
+        PATHBASE = PATHBASE.substr(0, idx + 1);
+    }
+}
+
 /* Access external memory and confirm initialization */
-bool Reader::readGameData(Game& game) {
+bool Reader::readGameData(Game& game) const {
     std::printf(">> ARCHITECTURE: %s\n\n", architecture);
     std::printf(">> LOADING\n");
 
-    std::ifstream file(DATAPATHBASE + "data.json", std::ifstream::binary);
+    std::ifstream file(PATHBASE + "data/data.json", std::ifstream::binary);
     if (!file.is_open()) {
         SDL_SetError("\"data.json\" could not be opened.");
         return false;
@@ -28,15 +40,15 @@ bool Reader::readGameData(Game& game) {
 
     /* Paths */
     for (Json::Value string : data["map"]["texture"]) {
-        game.TILEPATHS.push_back(ASSETPATHBASE + string.asString());
+        game.TILEPATHS.push_back(PATHBASE + string.asString());
     }
     for (Json::Value string : data["game"]["icons"]) {
-        game.ICONPATHS.push_back(ASSETPATHBASE + string.asString());
+        game.ICONPATHS.push_back(PATHBASE + string.asString());
     }
     /* Screen */
     game.SCREENWIDTH = data["game"]["screenwidth"].asFloat();
     game.SCREENHEIGHT = data["game"]["screenheight"].asFloat();
-    game.FONTPATH = ASSETPATHBASE + data["game"]["font"]["path"].asString();
+    game.FONTPATH = PATHBASE + data["game"]["font"]["path"].asString();
     game.FONTSIZE = data["game"]["font"]["size"].asFloat();
     game.FONTSPEED = data["game"]["font"]["speed"].asFloat();
     game.ANIMATIONSPEED = data["game"]["animation"]["speed"].asFloat();
@@ -64,7 +76,7 @@ bool Reader::readGameData(Game& game) {
 
     /* Capture dialogue */
     file.close();
-    file.open(DATAPATHBASE + "dialogue.json", std::ifstream::binary);
+    file.open(PATHBASE + "data/dialogue.json", std::ifstream::binary);
     if (!file.is_open()) {
         SDL_SetError("\"dialogue.json\" could not be opened.");
         return false;
@@ -82,7 +94,7 @@ bool Reader::readGameData(Game& game) {
 
     /* Convert entity data into templates */
     file.close();
-    file.open(DATAPATHBASE + "entity.json", std::ifstream::binary);
+    file.open(PATHBASE + "data/entity.json", std::ifstream::binary);
     if (!file.is_open()) {
         SDL_SetError("\"entity.json\" could not be opened.");
         return false;
@@ -97,7 +109,7 @@ bool Reader::readGameData(Game& game) {
             Json::Value entity = data[entityid];
             entityTemplate.group = entity["group"].asString();
             for (auto path : entity["texture"]["paths"]) {
-                entityTemplate.texturePaths.push_back(ASSETPATHBASE + path.asString());
+                entityTemplate.texturePaths.push_back(PATHBASE + path.asString());
             }
             entityTemplate.rect = { 0, 0, entity["texture"]["width"].asFloat(), entity["texture"]["height"].asFloat() };
             entityTemplate.hitbox = { 0, 0, entity["hitbox"]["width"].asFloat(), entity["hitbox"]["height"].asFloat(), entity["hitbox"]["layer"].asInt() };
@@ -184,10 +196,10 @@ bool Reader::readGameData(Game& game) {
     return true;
 }
 
-bool Reader::readMapData(Game& game, int map) {
+bool Reader::readMapData(Game& game, int map) const {
     std::printf(">> LOADING MAP \"%s\"\n", game.MAPSET[map].c_str());
 
-    std::ifstream file(DATAPATHBASE + "world.json", std::ifstream::binary);
+    std::ifstream file(PATHBASE + "data/world.json", std::ifstream::binary);
     if (!file.is_open()) {
         SDL_SetError("\"world.json\" could not be opened.");
         return false;
@@ -200,7 +212,7 @@ bool Reader::readMapData(Game& game, int map) {
     game.MAPOFFSET.y = data[game.MAPSET[map]]["yoffset"].asFloat() * game.TILEHEIGHT;
 
     file.close();
-    file.open(DATAPATHBASE + pathToMap, std::ifstream::binary);
+    file.open(PATHBASE + pathToMap, std::ifstream::binary);
     if (!file.is_open()) {
         SDL_SetError("\"%s\" could not be opened.", pathToMap.c_str());
         return false;
@@ -235,7 +247,7 @@ bool Reader::readMapData(Game& game, int map) {
     }
 
     for (Json::Value string : data["music"]) {
-        game.MUSICPATHS.push_back(ASSETPATHBASE + string.asString());
+        game.MUSICPATHS.push_back(PATHBASE + string.asString());
     }
 
     file.close();
