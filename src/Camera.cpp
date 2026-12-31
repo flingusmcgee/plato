@@ -2,7 +2,7 @@
 #include "Game.h"
 
 /* Track a position confined to map borders. */
-void Camera::updateCamera(const Game& game, const SDL_FRect& prect) {
+void Camera::updateCamera(const Game& game, SDL_FRect prect) {
     float x = prect.x - game.SCREENWIDTH / 2 - game.MAPOFFSET.x;
     float y = prect.y - game.SCREENHEIGHT / 2 - prect.h / 2 - game.MAPOFFSET.y;
 

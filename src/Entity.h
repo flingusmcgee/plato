@@ -3,6 +3,7 @@
 
 class Game;
 class Camera;
+class Weapon;
 
 struct Hitbox : SDL_FRect {
     int layer;
@@ -15,6 +16,7 @@ struct EntityTemplate {
     std::vector<SDL_Texture*> textures;
     SDL_FRect rect;
     Hitbox hitbox;
+    float health;
     float speed;
     float range;
     float searchAngle;
@@ -33,44 +35,57 @@ struct Effect {
  * - If applicable, the entity can be configured to speak upon interaction in `dialogue.json`, using their unique identifier.
  */
 class Entity {
+    using EntityList = std::unordered_map<std::string, Entity>;
+
     public:
         Entity() = default;
-        Entity(const Game& game, int templateid, Vector spawnpos);
+        Entity(const Game& game, int templateid, Vector spawnPos);
 
         int type;
         std::string group;
+
         SDL_FRect prect; /* Physics position */
         SDL_FRect drect; /* Rendering position */
-        float speed;
+        bool alive = true;
         bool ordered = false;
         int map;
 
-        void updateEntity(const Camera& camera);
-        void applyDisplacement(Vector offset, const std::unordered_map<std::string, Entity>& allEntities);
+        void updateEntity(const Camera& camera, float delta);
+        void setDisplacement(Vector offset, const EntityList& allEntities);
+        void setVelocity(Vector velocity);
+        void applyVelocity(float acceleration, float delta, const EntityList& allEntities);
         void updateRenderPosition(const Camera& camera);
         void updateSprite();
-        void inflictDamage(int amount);
-        void inflictEffect(std::string effect, int duration);
-        Entity* getClosestTarget(const std::vector<Entity*> order, std::string group);
-        float getDistanceTo(SDL_FRect target) const;
-        float getDirectionTo(SDL_FRect target) const;
-        Vector getChaseVectorTo(Entity target) const;
+        void inflictDamage(float amount);
+        void inflictEffect(Effect effect);
+        Entity* getClosestTarget(const std::vector<Entity*>& order, std::string group);
+        Vector getChaseVectorTo(SDL_FRect target) const;
         SDL_Texture* getSprite() const;
         Hitbox getHitbox() const;
+        float getSpeed() const;
         float getRange() const;
         float getDir() const;
+        bool canHit() const;
+        Weapon* getWeapon() const;
+        void setWeapon(Weapon* weapon);
+        void useWeapon(const Game& game) const;
+        void updateWeapon(SDL_Renderer *renderer, const Game& game, const Camera& camera) const;
     
     private:
-        int texture = 0;
         std::vector<SDL_Texture*> textures;
-        Vector displacement = { 0, 0 };
-        Hitbox hitbox;
-        float dir;
+        float speed;
         float range;
         float searchAngle;
+        float maxHitCooldown;
+
+        int texture = 0;
+        Vector displacement = { 0, 0 };
+        Vector velocity = { 0, 0 };
+        Hitbox hitbox;
+        float dir;
         std::vector<Entity*> inRange;
         std::vector<Effect> effects;
         float health;
-
-        bool isColliding(SDL_FRect target) const;
+        float hitCooldown;
+        Weapon *weapon = nullptr;
 };

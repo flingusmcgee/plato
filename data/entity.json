@@ -19,6 +19,7 @@
             "height": 30,
             "layer": 2
         },
+        "health": 100.0,
         "speed": 500.0,
         "range": 150.0,
         "searchangle": 0.8
@@ -37,6 +38,7 @@
             "height": 10,
             "layer": 1
         },
+        "health": 100.0,
         "speed": 0
     },
     "TEETH": {
@@ -53,6 +55,7 @@
             "height": 40,
             "layer": 3
         },
+        "health": 50.0,
         "speed": 400.0
     }
 }

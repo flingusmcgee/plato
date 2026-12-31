@@ -25,7 +25,7 @@ int Render::renderMap(SDL_Renderer *renderer, Game& game, const Camera& camera) 
                 if (game.existingEntities.size() < game.MAXENTITIES) {
                     if (!game.existingEntities.contains(id)) {
                         Entity entity(game, game.NPCMAP[i][j], entitypos);
-                        entity.updateEntity(camera);
+                        entity.updateEntity(camera, game.delta);
                         game.existingEntities[id] = entity;
                     }
                 }

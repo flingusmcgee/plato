@@ -23,7 +23,7 @@ MIX_Audio* Audio::loadAudio(std::string path) {
     return audio;
 }
 
-std::vector<MIX_Audio*> Audio::loadAudiosFrom(std::vector<std::string> pathList) {
+std::vector<MIX_Audio*> Audio::loadAudiosFrom(const std::vector<std::string>& pathList) {
     std::vector<MIX_Audio*> convertedList;
     for (std::string path : pathList) {
         convertedList.push_back(loadAudio(path));

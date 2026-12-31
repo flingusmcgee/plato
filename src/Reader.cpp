@@ -1,6 +1,7 @@
 #include "Reader.h"
 #include "Game.h"
 #include "Entity.h"
+#include "Weapon.h"
 #include <json/json.h>
 #include <iostream>
 #include <fstream>
@@ -13,24 +14,16 @@
     #define architecture "UNKNOWN"
 #endif
 
-void Reader::setPathBase() {
-    PATHBASE = SDL_GetBasePath();
-    if (!PATHBASE.empty()) {
-        size_t idx = PATHBASE.find_last_of("\\/");
-        for (int i = 0; i < 2; ++i) {
-            PATHBASE = PATHBASE.substr(0, idx);
-            idx = PATHBASE.find_last_of("\\/");
-        }
-        PATHBASE = PATHBASE.substr(0, idx + 1);
-    }
-}
+struct EntityTemplate;
+struct Effect;
+struct WeaponTemplate;
 
 /* Access external memory and confirm initialization */
-bool Reader::readGameData(Game& game) const {
+bool Reader::readGameData(Game& game) {
     std::printf(">> ARCHITECTURE: %s\n\n", architecture);
     std::printf(">> LOADING\n");
 
-    std::ifstream file(PATHBASE + "data/data.json", std::ifstream::binary);
+    std::ifstream file(game.PATHBASE + "data/data.json", std::ifstream::binary);
     if (!file.is_open()) {
         SDL_SetError("\"data.json\" could not be opened.");
         return false;
@@ -39,44 +32,53 @@ bool Reader::readGameData(Game& game) const {
     file >> data;
 
     /* Paths */
-    for (Json::Value string : data["map"]["texture"]) {
-        game.TILEPATHS.push_back(PATHBASE + string.asString());
+    for (Json::Value string : data["tile"]["textures"]) {
+        game.TILEPATHS.push_back(game.PATHBASE + string.asString());
     }
     for (Json::Value string : data["game"]["icons"]) {
-        game.ICONPATHS.push_back(PATHBASE + string.asString());
+        game.ICONPATHS.push_back(game.PATHBASE + string.asString());
     }
     /* Screen */
     game.SCREENWIDTH = data["game"]["screenwidth"].asFloat();
     game.SCREENHEIGHT = data["game"]["screenheight"].asFloat();
-    game.FONTPATH = PATHBASE + data["game"]["font"]["path"].asString();
+    game.FONTPATH = game.PATHBASE + data["game"]["font"]["path"].asString();
     game.FONTSIZE = data["game"]["font"]["size"].asFloat();
     game.FONTSPEED = data["game"]["font"]["speed"].asFloat();
     game.ANIMATIONSPEED = data["game"]["animation"]["speed"].asFloat();
     game.SHOWBOXES = data["game"]["showboxes"].asBool();
+    /* Entities */
+    game.FRICTION = data["entity"]["friction"].asFloat();
+    game.HITCOOLDOWN = data["entity"]["hitcooldown"].asFloat();
     /* Map */
     game.MAXENTITIES = data["map"]["maxentities"].asInt();
-    game.TILEWIDTH = data["map"]["tilewidth"].asInt();
-    game.TILEHEIGHT = data["map"]["tileheight"].asInt();
+    game.TILEWIDTH = data["tile"]["width"].asInt();
+    game.TILEHEIGHT = data["tile"]["height"].asInt();
 
-    for (int i = 0; i < data["mapids"].size(); ++i) {
-        game.MAPSET.push_back(data["mapids"][i].asString());
+    /* Obtain entity identifiers */
+    for (int i = 0; i < data["entity"]["ids"].size(); ++i) {
+        game.NPCSET.push_back(data["entity"]["ids"][i].asString());
+        game.NPCIDS[data["entity"]["ids"][i].asString()] = i;
+    }
+
+    /* Obtain effect identifiers */
+    for (int i = 0; i < data["entity"]["effectids"].size(); ++i) {
+        game.EFFECTSET.push_back(data["entity"]["effectids"][i].asString());
+    }
+
+    /* Obtain map identifiers */
+    for (int i = 0; i < data["map"]["ids"].size(); ++i) {
+        game.MAPSET.push_back(data["map"]["ids"][i].asString());
     }
 
     /* Obtain tileset identifiers */
-    for (int i = 0; i < data["map"]["tileids"].size(); ++i) {
-        game.TILESET.push_back(data["map"]["tileids"][i].asString());
-        game.TILEIDS[data["map"]["tileids"][i].asString()] = i;
-    }
-
-    /* Obtain entity identifiers */
-    for (int i = 0; i < data["entityids"].size(); ++i) {
-        game.NPCSET.push_back(data["entityids"][i].asString());
-        game.NPCIDS[data["entityids"][i].asString()] = i;
+    for (int i = 0; i < data["tile"]["ids"].size(); ++i) {
+        game.TILESET.push_back(data["tile"]["ids"][i].asString());
+        game.TILEIDS[data["tile"]["ids"][i].asString()] = i;
     }
 
     /* Capture dialogue */
     file.close();
-    file.open(PATHBASE + "data/dialogue.json", std::ifstream::binary);
+    file.open(game.PATHBASE + "data/dialogue.json", std::ifstream::binary);
     if (!file.is_open()) {
         SDL_SetError("\"dialogue.json\" could not be opened.");
         return false;
@@ -84,7 +86,7 @@ bool Reader::readGameData(Game& game) const {
     file >> data;
 
     std::vector<std::string> lines = { };
-    for (auto entityid : game.NPCSET) {
+    for (std::string entityid : game.NPCSET) {
         for (auto line : data[entityid]) {
             lines.push_back(line.asString());
         }
@@ -94,14 +96,14 @@ bool Reader::readGameData(Game& game) const {
 
     /* Convert entity data into templates */
     file.close();
-    file.open(PATHBASE + "data/entity.json", std::ifstream::binary);
+    file.open(game.PATHBASE + "data/entity.json", std::ifstream::binary);
     if (!file.is_open()) {
         SDL_SetError("\"entity.json\" could not be opened.");
         return false;
     }
     file >> data;
 
-    for (auto entityid : game.NPCSET) {
+    for (std::string entityid : game.NPCSET) {
         EntityTemplate entityTemplate;
         int type = game.NPCIDS[entityid];
         entityTemplate.type = type;
@@ -109,10 +111,11 @@ bool Reader::readGameData(Game& game) const {
             Json::Value entity = data[entityid];
             entityTemplate.group = entity["group"].asString();
             for (auto path : entity["texture"]["paths"]) {
-                entityTemplate.texturePaths.push_back(PATHBASE + path.asString());
+                entityTemplate.texturePaths.push_back(game.PATHBASE + path.asString());
             }
             entityTemplate.rect = { 0, 0, entity["texture"]["width"].asFloat(), entity["texture"]["height"].asFloat() };
             entityTemplate.hitbox = { 0, 0, entity["hitbox"]["width"].asFloat(), entity["hitbox"]["height"].asFloat(), entity["hitbox"]["layer"].asInt() };
+            entityTemplate.health = entity["health"].asFloat();
             entityTemplate.speed = entity["speed"].asFloat();
             entityTemplate.range = entity["range"].asFloat();
             entityTemplate.searchAngle = entity["searchangle"].asFloat();
@@ -120,18 +123,32 @@ bool Reader::readGameData(Game& game) const {
         game.ENTITYTEMPLATES.push_back(entityTemplate);
     }
 
+    /* Prepare entity effects */
+    file.close();
+    file.open(game.PATHBASE + "data/effect.json", std::ifstream::binary);
+    if (!file.is_open()) {
+        SDL_SetError("\"effect.json\" could not be opened.");
+        return false;
+    }
+    file >> data;
+
+    for (std::string effectid : game.EFFECTSET) {
+        Effect effect;
+        effect.name = effectid;
+        game.EFFECTS[effectid] = effect;
+    }
+
     file.close();
 
-    std::printf(">> SUCCESS\n");
-    std::printf(">> CONFIRM\n\n");
+    std::printf(">> SUCCESS\n\n");
 
     std::printf(">> TILEPATHS\n");
     for (std::string string : game.TILEPATHS) {
-        std::printf("%s\n", (!string.empty()) ? string.c_str() : "[NULL]");
+        std::printf("  %s\n", (!string.empty()) ? string.c_str() : "[NULL]");
     }
     std::printf(">> ICONPATHS\n");
     for (std::string string : game.ICONPATHS) {
-        std::printf("%s\n", (!string.empty()) ? string.c_str() : "[NULL]");
+        std::printf("  %s\n", (!string.empty()) ? string.c_str() : "[NULL]");
     }
 
     std::printf("\n>> SCREEN\n");
@@ -144,16 +161,17 @@ bool Reader::readGameData(Game& game) const {
     std::printf("SHOWBOXES: %s\n", game.SHOWBOXES ? "TRUE" : "FALSE");
 
     std::printf("\n>> ENTITIES\n");
-    for (auto entity : game.ENTITYTEMPLATES) {
+    for (EntityTemplate entity : game.ENTITYTEMPLATES) {
         std::printf("%s: %d\n", game.NPCSET[entity.type].c_str(), entity.type);
         if (entity.type > 0) {
             std::printf("  GROUP: %s\n", entity.group.c_str());
             std::printf("  TEXTURES: \n");
-            for (auto path : entity.texturePaths) {
+            for (std::string path : entity.texturePaths) {
                 std::printf("    %s\n", path.c_str());
             }
             std::printf("  RECT: %.1f x %.1f\n", entity.rect.w, entity.rect.h);
             std::printf("  HITBOX: %.1f x %.1f\n", entity.hitbox.w, entity.hitbox.h);
+            std::printf("  HEALTH: %.1f\n", entity.health);
             std::printf("  SPEED: %.1f\n", entity.speed);
             if (entity.range) {
                 std::printf("  RANGE: %.1f\n", entity.range);
@@ -161,6 +179,8 @@ bool Reader::readGameData(Game& game) const {
             }
         }
     }
+    std::printf("FRICTION: %.1f\n", game.FRICTION);
+    std::printf("HITCOOLDOWN: %.1f\n", game.HITCOOLDOWN);
 
     std::printf("\n>> MAP\n");
     std::printf("MAXENTITIES: %d\n", game.MAXENTITIES);
@@ -178,28 +198,31 @@ bool Reader::readGameData(Game& game) const {
     for (std::string npc : game.NPCSET) {
         std::printf("  %s\n", npc.c_str());
     }
+    std::printf("AVAILABLE EFFECTS:\n");
+    for (std::string effect : game.EFFECTSET) {
+        std::printf("  %s\n", effect.c_str());
+    }
 
     std::printf("\n>> DIALOGUE\n");
     int dialogueidx = 0;
     for (auto entity : game.DIALOGUE) {
-        std::printf("%s: ", game.NPCSET[dialogueidx].c_str());
+        std::printf("%s: \n", game.NPCSET[dialogueidx].c_str());
         for (auto line : entity) {
-            std::printf("\"%s\" ", line.c_str());
+            std::printf("  \"%s\"\n", line.c_str());
         }
-        std::printf("\n");
         dialogueidx++;
     }
 
     std::printf("\n>> GAME DATA LOADED\n");
-    std::printf("\n\n\n");
 
     return true;
 }
 
-bool Reader::readMapData(Game& game, int map) const {
+bool Reader::readMapData(Game& game, int map) {
+    std::printf("\n\n\n");
     std::printf(">> LOADING MAP \"%s\"\n", game.MAPSET[map].c_str());
 
-    std::ifstream file(PATHBASE + "data/world.json", std::ifstream::binary);
+    std::ifstream file(game.PATHBASE + "data/world.json", std::ifstream::binary);
     if (!file.is_open()) {
         SDL_SetError("\"world.json\" could not be opened.");
         return false;
@@ -212,7 +235,7 @@ bool Reader::readMapData(Game& game, int map) const {
     game.MAPOFFSET.y = data[game.MAPSET[map]]["yoffset"].asFloat() * game.TILEHEIGHT;
 
     file.close();
-    file.open(PATHBASE + pathToMap, std::ifstream::binary);
+    file.open(game.PATHBASE + pathToMap, std::ifstream::binary);
     if (!file.is_open()) {
         SDL_SetError("\"%s\" could not be opened.", pathToMap.c_str());
         return false;
@@ -247,13 +270,12 @@ bool Reader::readMapData(Game& game, int map) const {
     }
 
     for (Json::Value string : data["music"]) {
-        game.MUSICPATHS.push_back(PATHBASE + string.asString());
+        game.MUSICPATHS.push_back(game.PATHBASE + string.asString());
     }
 
     file.close();
 
-    std::printf(">> SUCCESS\n");
-    std::printf(">> CONFIRM\n\n");
+    std::printf(">> SUCCESS\n\n");
 
     std::printf(">> MAP\n");
     std::printf("MAPWIDTH: %d\n", game.MAPWIDTH);
@@ -281,10 +303,68 @@ bool Reader::readMapData(Game& game, int map) const {
 
     std::printf("\n>> MUSICPATHS\n");
     for (std::string string : game.MUSICPATHS) {
-        std::printf("%s\n", (!string.empty()) ? string.c_str() : "[NULL]");
+        std::printf("  %s\n", (!string.empty()) ? string.c_str() : "[NULL]");
     }
 
     std::printf("\n>> MAP DATA LOADED\n");
 
     return true;
+}
+
+WeaponTemplate Reader::readWeaponData(const Game& game, std::string name) {
+    WeaponTemplate weapon = { };
+
+    std::printf("\n\n\n");
+    std::printf(">> LOADING WEAPON \"%s\"\n", name.c_str());
+
+    std::ifstream file(game.PATHBASE + "data/weapon.json", std::ifstream::binary);
+    if (!file.is_open()) {
+        SDL_SetError("\"weapon.json\" could not be opened.");
+        return weapon;
+    }
+    Json::Value data;
+    file >> data;
+
+    Json::Value weaponData = data[name];
+    if (!weaponData) {
+        SDL_SetError("Weapon \"%s\" could not be found.", name.c_str());
+        file.close();
+        return weapon;
+    }
+    weapon.name = name;
+    for (auto path : weaponData["texture"]["paths"]) {
+        weapon.texturePaths.push_back(game.PATHBASE + path.asString());
+    }
+    weapon.rect = { 0, 0, weaponData["texture"]["width"].asFloat() , weaponData["texture"]["height"].asFloat() };
+    for (auto point : weaponData["points"]) {
+        weapon.points.push_back({ point[0].asFloat(), point[1].asFloat() });
+    }
+    weapon.damage = weaponData["damage"].asFloat();
+    weapon.pierce = weaponData["pierce"].asInt();
+    weapon.knockback = weaponData["knockback"].asFloat();
+    weapon.effect = weaponData["effect"].asString();
+    weapon.travelSpeed = weaponData["travelspeed"].asFloat();
+
+    file.close();
+
+    std::printf(">> SUCCESS\n\n");
+
+    std::printf("TEXTURES: \n");
+    for (std::string path : weapon.texturePaths) {
+        std::printf("  %s\n", path.c_str());
+    }
+    std::printf("RECT: %.1f x %.1f\n", weapon.rect.w, weapon.rect.h);
+    std::printf("POINTS: \n");
+    for (Vector point : weapon.points) {
+        std::printf("  (%.1f, %.1f)\n", point.x, point.y);
+    }
+    std::printf("DAMAGE: %.1f\n", weapon.damage);
+    std::printf("PIERCE: %d\n", weapon.pierce);
+    std::printf("KNOCKBACK: %.1f\n", weapon.knockback);
+    std::printf("EFFECT: %s\n", weapon.effect.c_str());
+    std::printf("TRAVELSPEED: %.2f\n", weapon.travelSpeed);
+
+    std::printf("\n>> WEAPON DATA LOADED\n");
+
+    return weapon;
 }

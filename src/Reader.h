@@ -1,15 +1,11 @@
 #pragma once
 #include "Utility.h"
 
-class EntityTemplate;
 class Game;
+struct WeaponTemplate;
 
-class Reader {
-    public:
-        void setPathBase();
-        bool readGameData(Game& game) const;
-        bool readMapData(Game& game, int map) const;
-    
-    private:
-        std::string PATHBASE = "";
+namespace Reader {
+    bool readGameData(Game& game);
+    bool readMapData(Game& game, int map);
+    WeaponTemplate readWeaponData(const Game& game, std::string name);
 };

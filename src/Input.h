@@ -1,15 +1,13 @@
 #pragma once
 #include "Utility.h"
 
-class Game;
-
 class Input {
     public:
         void initKeyboard();
         void initGamepad(SDL_Gamepad *gamepadIn);
         bool isKeyDown(SDL_Scancode key, bool hold);
         bool isButtonDown(SDL_GamepadButton buttonIn, bool hold);
-        Vector getMoveControls(const Game& game);
+        Vector getMoveControls();
         SDL_Gamepad* getGamepad();
         void clearGamepad();
     

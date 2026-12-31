@@ -13,23 +13,32 @@
         "animation": {
             "speed": 12
         },
-        "showboxes": true
+        "showboxes": false
     },
-    "entityids": [
-        "EMPTY",
-        "TIMMY",
-        "LOLLI",
-        "TEETH"
-    ],
-    "mapids": [
-        "PLATO",
-        "HOUSE"
-    ],
+    "entity": {
+        "ids": [
+            "EMPTY",
+            "TIMMY",
+            "LOLLI",
+            "TEETH"
+        ],
+        "effectids": [
+            "PLAQUE"
+        ],
+        "friction": -4000,
+        "hitcooldown": 0.4
+    },
     "map": {
-        "maxentities": 100,
-        "tilewidth": 256,
-        "tileheight": 256,
-        "texture": [
+        "ids": [
+            "PLATO",
+            "HOUSE"
+        ],
+        "maxentities": 100
+    },
+    "tile": {
+        "width": 256,
+        "height": 256,
+        "textures": [
             "assets/blank.png",
             "assets/grass.png",
             "assets/stone.png",
@@ -37,7 +46,7 @@
             "assets/sand.png",
             "assets/water.png"
         ],
-        "tileids": [
+        "ids": [
             "BLANK",
             "GRASS",
             "STONE",

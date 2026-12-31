@@ -10,26 +10,28 @@
 #include "src/Reader.h"
 #include "src/Render.h"
 #include "src/Utility.h"
+#include "src/Weapon.h"
 
 static SDL_Window   *window   = nullptr;
 static SDL_Renderer *renderer = nullptr;
 static Game game;
-static Reader reader;
 static Audio audio;
 static Input input;
 static Interface interface;
+static Entity *player = nullptr;
 
 /* This function runs once at startup. */
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     SDL_SetAppMetadata("plato game", "0.0", "com.plato.elmegacorp");
 
+    game.setPathBase();
+
     /* Initialize with external data */
-    reader.setPathBase();
-    if (!reader.readGameData(game)) {
+    if (!Reader::readGameData(game)) {
         SDL_Log("Couldn't load game data: %s", SDL_GetError());
         return SDL_APP_FAILURE;
     }
-    if (!reader.readMapData(game, 0)) {
+    if (!Reader::readMapData(game, 0)) {
         SDL_Log("Couldn't load map data: %s", SDL_GetError());
         return SDL_APP_FAILURE;
     }
@@ -59,21 +61,20 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     SDL_SetRenderLogicalPresentation(renderer, game.SCREENWIDTH, game.SCREENHEIGHT, SDL_LOGICAL_PRESENTATION_LETTERBOX);
 
     /* Load assets into SDL_Texture lists */
-    Asset asset;
     if (!isEmpty(game.ENTITYTEMPLATES, "Empty ENTITYTEMPLATES")) {
         for (auto& entity : game.ENTITYTEMPLATES) {
             if (entity.type > 0) {
-                entity.textures = asset.loadTexturesFrom(renderer, entity.texturePaths);
+                entity.textures = Asset::loadTexturesFrom(renderer, entity.texturePaths);
             }
         }
     }
 
     if (!isEmpty(game.TILEPATHS, "Empty TILEPATHS")) {
-        game.mapTileList = asset.loadTexturesFrom(renderer, game.TILEPATHS);
+        game.mapTileList = Asset::loadTexturesFrom(renderer, game.TILEPATHS);
     }
 
     if (!isEmpty(game.ICONPATHS, "Empty ICONPATHS")) {
-        game.iconList = asset.loadTexturesFrom(renderer, game.ICONPATHS);
+        game.iconList = Asset::loadTexturesFrom(renderer, game.ICONPATHS);
     }
 
     if (!isEmpty(game.MUSICPATHS, "Empty MUSICPATHS")) {
@@ -85,7 +86,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     }
 
     if (!isEmpty(game.FONTPATH, "Empty FONTPATH")) {
-        interface.setFont(asset.loadFont(game.FONTPATH, game.FONTSIZE));
+        interface.setFont(Asset::loadFont(game.FONTPATH, game.FONTSIZE));
     }
 
     input.initKeyboard();
@@ -132,28 +133,32 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
     /* Define the player and the camera */
     const Vector playerSpawn = { game.SCREENWIDTH / 2, game.SCREENHEIGHT / 2 };
-    static Entity player(game, game.NPCIDS["TIMMY"], playerSpawn);
+    static Entity playerEntity(game, game.NPCIDS["TIMMY"], playerSpawn);
+    player = &playerEntity;
     static Camera cam;
-    cam.updateCamera(game, player.prect);
+    cam.updateCamera(game, player->prect);
     
-    if (game.map == 0 && player.prect.x > game.TILEWIDTH * game.MAPWIDTH) {
-        game.setMap(reader, 1);
+    if (game.map == 0 && player->prect.x > game.TILEWIDTH * game.MAPWIDTH) {
+        game.setMap(1);
     }
-    else if (game.map == 1 && player.prect.x < game.MAPOFFSET.x) {
-        game.setMap(reader, 0);
+    else if (game.map == 1 && player->prect.x < game.MAPOFFSET.x) {
+        game.setMap(0);
     }
-    player.map = game.map;
+    player->map = game.map;
 
     /* Render the map tiles and initialize map-bound entities */
-    static Render render;
-    int renderedTiles = render.renderMap(renderer, game, cam);
+    int maptime = SDL_GetTicksNS();
+    int renderedTiles = Render::renderMap(renderer, game, cam);
+    maptime = SDL_GetTicksNS() - maptime;
 
     /* Process all entity characters */
+    int entitytime = SDL_GetTicksNS();
     for (auto& [id, entity] : game.existingEntities) {
-        if (game.isOnMap(entity)) {
+        if (game.isOnMap(entity) && entity.alive) {
             if (entity.group == "enemy") {
-                entity.applyDisplacement(entity.getChaseVectorTo(player) * entity.speed * game.delta, game.existingEntities);
-                entity.updateEntity(cam);
+                entity.setDisplacement(entity.getChaseVectorTo(player->prect) * entity.getSpeed() * game.delta, game.existingEntities);
+                entity.applyVelocity(game.FRICTION, game.delta, game.existingEntities);
+                entity.updateEntity(cam, game.delta);
             }
             entity.updateRenderPosition(cam);
             if (game.isInView(entity.drect)) {
@@ -167,15 +172,27 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
             entity.ordered = false;
         }
     }
+    entitytime = SDL_GetTicksNS() - entitytime;
 
     /* Process the player */
-    player.applyDisplacement(input.getMoveControls(game) * player.speed * game.delta, game.existingEntities);
-    player.updateSprite();
-    player.updateEntity(cam);
-    game.orderEntity(&player);
-    Entity* closest = player.getClosestTarget(game.entityOrder, "npc");
+    int playertime = SDL_GetTicksNS();
+    static Weapon knife(renderer, game.EFFECTS, Reader::readWeaponData(game, "FLOSS"));
+    player->setWeapon(&knife);
+    if (!game.interacting) {
+        player->setDisplacement(input.getMoveControls() * player->getSpeed() * game.delta, game.existingEntities);
+        if (input.isKeyDown(SDL_SCANCODE_SPACE, false)) {
+            player->useWeapon(game);
+        }
+    }
+    player->updateSprite();
+    player->updateEntity(cam, game.delta);
+    player->updateWeapon(renderer, game, cam);
+    game.orderEntity(player);
+    Entity* closest = player->getClosestTarget(game.entityOrder, "npc");
+    playertime = SDL_GetTicksNS() - playertime;
 
     /* Render the entities */
+    int rendertime = SDL_GetTicksNS();
     for (auto it = game.entityOrder.begin(); it != game.entityOrder.end(); ) {
         if ((*it)->ordered) {
             SDL_RenderTexture(renderer, (*it)->getSprite(), NULL, &(*it)->drect);
@@ -185,31 +202,35 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
             it = game.entityOrder.erase(it);
         }
     }
+    rendertime = SDL_GetTicksNS() - rendertime;
 
     /* Interactivity and narration */
+    int dialoguetime = SDL_GetTicksNS();
     const float TEXTBOXHEIGHT = 120.0f;
     const float TEXTBOXMARGIN = 10.0f;
     if (closest) {
         if (!game.DIALOGUE[closest->type].empty()) {
             game.highlight(renderer, closest->drect);
             if (input.isKeyDown(SDL_SCANCODE_Z, false) || input.isButtonDown(SDL_GAMEPAD_BUTTON_SOUTH, false)) {
-                interface.createTextBox(renderer, game, closest, game.SCREENWIDTH - TEXTBOXMARGIN * 3);
+                interface.updateTextBox(renderer, game, closest, game.SCREENWIDTH - TEXTBOXMARGIN * 3);
             }
             if (game.interacting) {
                 interface.renderTextBox(renderer, game, TEXTBOXHEIGHT, TEXTBOXMARGIN);
             }
         }
     }
+    dialoguetime = SDL_GetTicksNS() - dialoguetime;
 
     /* Line so it's canon */
     SDL_SetRenderDrawColor(renderer, 0, 0, 255, SDL_ALPHA_OPAQUE);
     SDL_RenderLine(renderer, 0, 0, game.SCREENWIDTH, game.SCREENHEIGHT);
 
     /* Show boxes */
+    int debugtime = SDL_GetTicksNS();
     if (game.SHOWBOXES) {
-        render.renderCircle(renderer, cam.offsetToCamera(player.prect).x, cam.offsetToCamera(player.prect).y, player.getRange());
+        Render::renderCircle(renderer, cam.offsetToCamera(player->prect).x, cam.offsetToCamera(player->prect).y, player->getRange());
         for (Entity* entity : game.entityOrder) {
-            render.renderBigPoint(renderer, cam.offsetToCamera(entity->prect).x, cam.offsetToCamera(entity->prect).y, 6);
+            Render::renderBigPoint(renderer, cam.offsetToCamera(entity->prect).x, cam.offsetToCamera(entity->prect).y, 6);
             SDL_FRect hitbox = cam.offsetToCamera(entity->getHitbox());
             if (entity->getHitbox().layer == 1) {
                 SDL_SetRenderDrawColor(renderer, 0, 255, 255, SDL_ALPHA_OPAQUE);
@@ -223,13 +244,19 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
             SDL_RenderRect(renderer, &hitbox);
             SDL_SetRenderDrawColor(renderer, 0, 0, 255, SDL_ALPHA_OPAQUE);
         }
+
+        if (player->getWeapon()->isSwinging()) {
+            for (Vector hitpoint : player->getWeapon()->getHitPoints()) {
+                Render::renderBigPoint(renderer, hitpoint.x + cam.origin.x, hitpoint.y + cam.origin.y, 6);
+            }
+        }
     }
 
     /* Debug text */
     SDL_RenderDebugTextFormat(renderer, 10, 10, "fps: %.1f", (game.delta) ? 1.0f / game.delta : 0);
-    SDL_RenderDebugTextFormat(renderer, 10, 20, "x: %.1f", player.prect.x);
-    SDL_RenderDebugTextFormat(renderer, 10, 30, "y: %.1f", player.prect.y);
-    SDL_RenderDebugTextFormat(renderer, 10, 40, "facing: %.1f", player.getDir() * 180 / SDL_PI_F);
+    SDL_RenderDebugTextFormat(renderer, 10, 20, "x: %.1f", player->prect.x);
+    SDL_RenderDebugTextFormat(renderer, 10, 30, "y: %.1f", player->prect.y);
+    SDL_RenderDebugTextFormat(renderer, 10, 40, "facing: %.1f", player->getDir() * 180 / SDL_PI_F);
     SDL_RenderDebugTextFormat(renderer, 10, 50, "cam x: %.1f", cam.origin.x);
     SDL_RenderDebugTextFormat(renderer, 10, 60, "cam y: %.1f", cam.origin.y);
     SDL_RenderDebugTextFormat(renderer, 10, 70, "rendered tiles / entities: %d / %zu", renderedTiles, game.entityOrder.size());
@@ -242,6 +269,16 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
             game.entityOrder[i]->prect.x, game.entityOrder[i]->prect.y
         );
     }
+    debugtime = SDL_GetTicksNS() - debugtime;
+
+    if (input.isKeyDown(SDL_SCANCODE_TAB, true)) {
+        SDL_RenderDebugTextFormat(renderer, 10, 110, "maptime: %d", maptime);
+        SDL_RenderDebugTextFormat(renderer, 10, 120, "entitytime: %d", entitytime);
+        SDL_RenderDebugTextFormat(renderer, 10, 130, "playertime: %d", playertime);
+        SDL_RenderDebugTextFormat(renderer, 10, 140, "rendertime: %d", rendertime);
+        SDL_RenderDebugTextFormat(renderer, 10, 150, "dialoguetime: %d", dialoguetime);
+        SDL_RenderDebugTextFormat(renderer, 10, 160, "debugtime: %d", debugtime);
+    }
 
     /* Show time! */
     SDL_RenderPresent(renderer);
@@ -251,12 +288,15 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 /* This function runs once at shutdown. */
 void SDL_AppQuit(void *appstate, SDL_AppResult result) {
+    player->getWeapon()->free();
     game.quit();
     audio.quit();
     input.clearGamepad();
     interface.quit();
     MIX_Quit();
     TTF_Quit();
+
+    SDL_Log("\nGoodbye!");
     
     /* SDL will clean up the window/renderer for us. */
 }

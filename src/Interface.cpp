@@ -3,8 +3,8 @@
 #include "Entity.h"
 #include "Asset.h"
 
-/* Creates text for an entity and toggles interaction boolean */
-void Interface::createTextBox(SDL_Renderer *renderer, Game& game, Entity *entity, int maxWidth) {
+/* Manages text for an entity and toggles interaction boolean */
+void Interface::updateTextBox(SDL_Renderer *renderer, Game& game, Entity *entity, int maxWidth) {
     if (!game.interacting) {
         game.interacting = true;
         progress = 0;
@@ -24,12 +24,11 @@ void Interface::createTextBox(SDL_Renderer *renderer, Game& game, Entity *entity
         clearText();
     }
     if (game.interacting && progress < 1) {
-        Asset asset;
         std::string textdata = game.DIALOGUE[entity->type][page];
         for (SDL_Texture *texture : text.textures) {
             SDL_DestroyTexture(texture);
         }
-        text = asset.loadTextTexture(renderer, font, textdata, { 0, 0, 0, 255 }, maxWidth);
+        text = Asset::loadTextTexture(renderer, font, textdata, { 0, 0, 0, 255 }, maxWidth);
         text.reftick = game.ticks;
     }
 }
@@ -41,7 +40,7 @@ void Interface::renderTextBox(SDL_Renderer *renderer, const Game& game, float he
     SDL_FRect textrect = { margin * 2, game.SCREENHEIGHT - height, 0, text.h };
 
     if (progress < 1) {
-        progress = SDL_min((float) (game.ticks - text.reftick) / NSCOEFFICIENT / text.data[line].length() * game.FONTSPEED, 1);
+        progress = game.getProgress(text.reftick, 1, game.FONTSPEED / text.data[line].length());
     }
     else if (line < text.data.size() - 1) {
         ++line;

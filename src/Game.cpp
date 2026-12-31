@@ -2,9 +2,21 @@
 #include "Entity.h"
 #include "Reader.h"
 
+void Game::setPathBase() {
+    PATHBASE = SDL_GetBasePath();
+    if (!PATHBASE.empty()) {
+        size_t idx = PATHBASE.find_last_of("\\/");
+        for (int i = 0; i < 2; ++i) {
+            PATHBASE = PATHBASE.substr(0, idx);
+            idx = PATHBASE.find_last_of("\\/");
+        }
+        PATHBASE = PATHBASE.substr(0, idx + 1);
+    }
+}
+
 /* Replaces the current map */
-void Game::setMap(const Reader& reader, int map) {
-    if (!reader.readMapData(*this, map)) {
+void Game::setMap(int map) {
+    if (!Reader::readMapData(*this, map)) {
         SDL_Log("Couldn't load map data: %s", SDL_GetError());
         return;
     }
@@ -53,11 +65,16 @@ bool Game::isOnMap(const Entity& entity) const {
     return entity.map == map;
 }
 
-void Game::highlight(SDL_Renderer *renderer, SDL_FRect drect) {
+void Game::highlight(SDL_Renderer *renderer, SDL_FRect drect) const {
     const float DISTANCE = 10;
     SDL_FRect highlighter = drect;
     highlighter.y += SDL_sinf((float) ticks / NSCOEFFICIENT * ANIMATIONSPEED) * DISTANCE;
     SDL_RenderTexture(renderer, iconList[0], NULL, &highlighter);
+}
+
+/* Returns a percentage used for animations over time */
+float Game::getProgress(float reftick, float exponent, float multiplier) const {
+    return SDL_min(SDL_powf((float) (ticks - reftick) / NSCOEFFICIENT, exponent) * multiplier, 1);
 }
 
 void Game::quit() {

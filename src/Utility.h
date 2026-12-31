@@ -12,30 +12,30 @@
 
 const Uint32 NSCOEFFICIENT = 1'000'000'000;
 
-struct Vector {
-    float x;
-    float y;
-
+struct Vector : SDL_FPoint {
     Vector operator+(Vector vector) {
         return { this->x + vector.x, this->y + vector.y };
+    }
+    Vector operator-(Vector vector) {
+        return { this->x - vector.x, this->y - vector.y };
     }
     Vector operator*(float scalar) {
         return { this->x * scalar, this->y * scalar };
     }
-};
-
-struct Text {
-    std::vector<SDL_Texture*> textures;
-    std::vector<std::string> data;
-    std::vector<float> w;
-    float h;
-    Uint64 reftick;
+    Vector operator/(float scalar) {
+        return { this->x / scalar, this->y / scalar };
+    }
 };
 
 SDL_FRect getRenderAnchor(SDL_FRect rect);
 SDL_FRect getPhysicsAnchor(SDL_FRect rect);
 SDL_FRect translate(SDL_FRect rect, Vector offset);
 Vector getVector(float angle, float magnitude);
+float getDistance(Vector vector);
+float getDirection(Vector vector);
+Vector normalize(Vector vector);
+bool isColliding(SDL_FRect box1, SDL_FRect box2);
+bool isContained(Vector point, SDL_FRect box);
 
 template <typename T>
 bool isEmpty(std::vector<std::vector<T>> container, const char *messageTotal, const char *messageComponent);

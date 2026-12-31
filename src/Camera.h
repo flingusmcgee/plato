@@ -7,7 +7,7 @@ class Camera {
     public:
         Vector origin;
 
-        void updateCamera(const Game& game, const SDL_FRect& prect);
+        void updateCamera(const Game& game, SDL_FRect prect);
         SDL_FRect offsetToCamera(SDL_FRect rect) const;
         void shakeCamera(int strength, int tick);
     
@@ -15,4 +15,3 @@ class Camera {
         Vector shakeOffset;
         int reftick;
 };
-

@@ -1,0 +1,32 @@
+{
+    "BRUSH": {
+        "texture": {
+            "paths": [
+                "assets/teeth.png"
+            ],
+            "width": 128,
+            "height": 32
+        },
+        "damage": 30,
+        "pierce": 1,
+        "knockback": 0,
+        "effect": "",
+        "points": [ [20, 0], [40, 0], [60, 0], [80, 0], [100, 0] ],
+        "travelspeed": 0.2
+    },
+    "FLOSS": {
+        "texture": {
+            "paths": [
+                "assets/floss.png"
+            ],
+            "width": 128,
+            "height": 128
+        },
+        "damage": 15,
+        "pierce": 10,
+        "knockback": 1000,
+        "effect": "PLAQUE",
+        "points": [ [20, 0], [40, 0], [60, 0], [80, 0], [100, 0] ],
+        "travelspeed": 0.5
+    }
+}

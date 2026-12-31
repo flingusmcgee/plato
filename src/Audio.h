@@ -9,7 +9,7 @@ class Audio {
         void createMixer();
         MIX_Track* createTrack();
         MIX_Audio* loadAudio(std::string path);
-        std::vector<MIX_Audio*> loadAudiosFrom(std::vector<std::string> pathList);
+        std::vector<MIX_Audio*> loadAudiosFrom(const std::vector<std::string>& pathList);
         void addAudio(MIX_Track *track, MIX_Audio *audio);
         void playTrack(MIX_Track *track);
         MIX_Mixer* getMixer();

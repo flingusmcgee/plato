@@ -3,11 +3,18 @@
 
 class Game;
 class Entity;
-class Asset;
+
+struct Text {
+    std::vector<SDL_Texture*> textures;
+    std::vector<std::string> data;
+    std::vector<float> w;
+    float h;
+    Uint64 reftick;
+};
 
 class Interface {
     public:
-        void createTextBox(SDL_Renderer *renderer, Game& game, Entity *entity, int maxWidth);
+        void updateTextBox(SDL_Renderer *renderer, Game& game, Entity *entity, int maxWidth);
         void renderTextBox(SDL_Renderer *renderer, const Game& game, float height, float margin);
         void clearText();
         void setFont(TTF_Font* font);

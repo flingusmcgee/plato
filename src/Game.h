@@ -1,14 +1,15 @@
 #pragma once
 #include "Utility.h"
 
-class Reader;
 class Entity;
 struct EntityTemplate;
+struct Effect;
 
 class Game {
     public:
         /* Initial game variables */
         /* Paths */
+        std::string PATHBASE;
         std::vector<std::string> TILEPATHS;
         std::vector<std::string> ICONPATHS;
         std::vector<std::string> MUSICPATHS;
@@ -23,6 +24,10 @@ class Game {
         bool SHOWBOXES;
         /* Entities */
         std::vector<EntityTemplate> ENTITYTEMPLATES;
+        std::vector<std::string> EFFECTSET;
+        std::unordered_map<std::string, Effect> EFFECTS;
+        float FRICTION;
+        float HITCOOLDOWN;
         /* Map */
         int MAXENTITIES;
         int MAPWIDTH;
@@ -47,13 +52,15 @@ class Game {
         bool interacting;
         int map;
 
-        std::unordered_map<std::string, Entity> existingEntities;
-        std::vector<Entity*> entityOrder;
+        std::unordered_map<std::string, Entity> existingEntities; /* Contains all entities that have ever been initialized */
+        std::vector<Entity*> entityOrder; /* Maintained as a y-ordered list used for rendering */
 
-        void setMap(const Reader& reader, int map);
+        void setPathBase();
+        void setMap(int map);
         int orderEntity(Entity *entity);
         bool isInView(SDL_FRect rect) const;
         bool isOnMap(const Entity& entity) const;
-        void highlight(SDL_Renderer *renderer, SDL_FRect drect);
+        void highlight(SDL_Renderer *renderer, SDL_FRect drect) const;
+        float getProgress(float reftick, float exponent, float multiplier) const;
         void quit();
 };
